@@ -1,0 +1,107 @@
+-- Altrion portal database. Run once in Supabase: SQL Editor -> New query -> paste -> Run.
+-- All writes happen on the server with the service-role key after the app checks who the user is.
+-- Row-level security is on, so the public (anon) key can only ever read a user's own rows.
+
+create table if not exists public.allowlist (
+  email       text primary key,
+  full_name   text,
+  role        text not null default 'student' check (role in ('student','mentor','admin')),
+  track       text check (track in ('ml','vlsi','robotics','embedded')),
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.profiles (
+  id                  uuid primary key references auth.users(id) on delete cascade,
+  email               text not null unique,
+  full_name           text,
+  role                text not null default 'student' check (role in ('student','mentor','admin')),
+  track               text check (track in ('ml','vlsi','robotics','embedded')),
+  project_id          text,
+  project_started_at  timestamptz,
+  last_active_at      timestamptz,
+  created_at          timestamptz not null default now()
+);
+
+-- One row per milestone a student has submitted.
+create table if not exists public.progress (
+  id               bigint generated always as identity primary key,
+  user_id          uuid not null references public.profiles(id) on delete cascade,
+  project_id       text not null,
+  milestone_index  int  not null check (milestone_index between 0 and 3),
+  status           text not null default 'submitted' check (status in ('submitted','approved','changes_requested')),
+  evidence_url     text not null,
+  note             text,
+  mentor_comment   text,
+  submitted_at     timestamptz not null default now(),
+  reviewed_at      timestamptz,
+  reviewed_by      uuid references public.profiles(id),
+  unique (user_id, project_id, milestone_index)
+);
+
+create table if not exists public.chat_messages (
+  id               bigint generated always as identity primary key,
+  user_id          uuid not null references public.profiles(id) on delete cascade,
+  project_id       text not null,
+  milestone_index  int  not null,
+  role             text not null check (role in ('user','assistant')),
+  content          text not null,
+  created_at       timestamptz not null default now()
+);
+create index if not exists chat_messages_user_idx on public.chat_messages (user_id, project_id, created_at desc);
+
+create table if not exists public.usage_daily (
+  user_id  uuid not null references public.profiles(id) on delete cascade,
+  day      date not null,
+  count    int  not null default 0,
+  primary key (user_id, day)
+);
+
+-- Raised by the tutor (stuck) or the daily monitor (inactive); mentors resolve them.
+create table if not exists public.flags (
+  id               bigint generated always as identity primary key,
+  user_id          uuid not null references public.profiles(id) on delete cascade,
+  kind             text not null check (kind in ('stuck','inactive')),
+  milestone_index  int,
+  detail           text,
+  resolved         boolean not null default false,
+  created_at       timestamptz not null default now()
+);
+
+-- Short messages shown on a student's dashboard.
+create table if not exists public.nudges (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references public.profiles(id) on delete cascade,
+  message     text not null,
+  dismissed   boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+
+-- Atomic daily counter used by the tutor's message cap.
+create or replace function public.bump_usage(p_user uuid, p_day date)
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  insert into usage_daily (user_id, day, count) values (p_user, p_day, 1)
+  on conflict (user_id, day) do update set count = usage_daily.count + 1
+  returning count into n;
+  return n;
+end $$;
+revoke all on function public.bump_usage(uuid, date) from public, anon, authenticated;
+
+alter table public.allowlist     enable row level security;
+alter table public.profiles      enable row level security;
+alter table public.progress      enable row level security;
+alter table public.chat_messages enable row level security;
+alter table public.usage_daily   enable row level security;
+alter table public.flags         enable row level security;
+alter table public.nudges        enable row level security;
+
+drop policy if exists "own profile" on public.profiles;
+create policy "own profile" on public.profiles for select using (auth.uid() = id);
+drop policy if exists "own progress" on public.progress;
+create policy "own progress" on public.progress for select using (auth.uid() = user_id);
+drop policy if exists "own chats" on public.chat_messages;
+create policy "own chats" on public.chat_messages for select using (auth.uid() = user_id);
+drop policy if exists "own nudges" on public.nudges;
+create policy "own nudges" on public.nudges for select using (auth.uid() = user_id);
+-- allowlist, usage_daily and flags have no public policies: only the server can read them.

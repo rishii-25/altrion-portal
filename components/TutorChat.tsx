@@ -1,0 +1,112 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { Mark } from './Logo';
+
+type Msg = { role: 'user' | 'assistant'; content: string };
+
+const QUICK = ['I’m stuck on this step', 'Explain the key concept', 'Check my approach', 'What should I do next?'];
+
+export default function TutorChat({
+  name,
+  milestoneTitle,
+  initial,
+}: {
+  name: string;
+  milestoneTitle: string;
+  initial: Msg[];
+}) {
+  const [messages, setMessages] = useState<Msg[]>(
+    initial.length
+      ? initial
+      : [{ role: 'assistant', content: `Hi ${name}! I'm your Altrion tutor. We're on "${milestoneTitle}". Tell me what you're trying to do or where you're stuck, and I'll guide you, step by step.` }]
+  );
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
+  }, [messages, busy]);
+
+  async function send(content: string) {
+    const message = content.trim();
+    if (!message || busy) return;
+    setError('');
+    setBusy(true);
+    setMessages((m) => [...m, { role: 'user', content: message }]);
+    setText('');
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'Something went wrong. Try again.');
+        if (typeof data.remaining === 'number') setRemaining(data.remaining);
+        setMessages((m) => m.slice(0, -1));
+        setText(message);
+      } else {
+        setMessages((m) => [...m, { role: 'assistant', content: data.reply }]);
+        if (typeof data.remaining === 'number') setRemaining(data.remaining);
+      }
+    } catch {
+      setError('No connection. Check your internet and try again.');
+      setMessages((m) => m.slice(0, -1));
+      setText(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <aside className="tutor" aria-label="AI tutor">
+      <div className="tutor-head">
+        <Mark size={26} />
+        <div>
+          <strong>Altrion tutor</strong>
+          <small>Hints, not answers{remaining !== null ? ` · ${remaining} messages left today` : ''}</small>
+        </div>
+      </div>
+      <div className="tutor-log" ref={logRef} aria-live="polite">
+        {messages.map((m, i) => (
+          <p key={i} className={`msg ${m.role}`}>{m.content}</p>
+        ))}
+        {busy && <p className="msg assistant muted">Thinking…</p>}
+      </div>
+      {error && <p className="alert bad" role="alert" style={{ margin: '8px 12px 0' }}>{error}</p>}
+      <div className="chips" style={{ paddingTop: 10 }}>
+        {QUICK.map((q) => (
+          <button key={q} className="chip" type="button" disabled={busy} onClick={() => send(q)}>{q}</button>
+        ))}
+      </div>
+      <form
+        className="tutor-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(text);
+        }}
+      >
+        <label htmlFor="tutor-input" style={{ position: 'absolute', left: -9999 }}>Message the tutor</label>
+        <textarea
+          id="tutor-input"
+          className="textarea"
+          rows={1}
+          value={text}
+          placeholder="Ask about your project…"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              send(text);
+            }
+          }}
+        />
+        <button className="btn btn-primary" type="submit" disabled={busy || !text.trim()}>Send</button>
+      </form>
+    </aside>
+  );
+}

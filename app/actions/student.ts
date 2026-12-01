@@ -1,0 +1,82 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { getProject } from '@/content/projects';
+import { loadProgress } from '@/lib/progress';
+import { getProfile } from '@/lib/session';
+import { createSupabaseAdmin } from '@/lib/supabase/server';
+
+export async function chooseProject(form: FormData) {
+  const profile = await getProfile();
+  if (!profile || profile.role !== 'student') redirect('/');
+  if (profile.project_id) redirect('/dashboard');
+  const project = getProject(String(form.get('project_id') || ''));
+  // Students can only pick a project from the track they were approved for.
+  if (!project || project.track !== profile.track) redirect('/onboarding');
+  const admin = createSupabaseAdmin();
+  await admin
+    .from('profiles')
+    .update({ project_id: project.id, project_started_at: new Date().toISOString(), last_active_at: new Date().toISOString() })
+    .eq('id', profile.id);
+  await admin.from('nudges').insert({
+    user_id: profile.id,
+    message: `Welcome to ${project.title}! Start with Week 1 on the Project page, and ask the tutor whenever you're stuck.`,
+  });
+  redirect('/dashboard');
+}
+
+export type SubmitState = { ok?: string; error?: string };
+
+export async function submitMilestone(_prev: SubmitState, form: FormData): Promise<SubmitState> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== 'student') return { error: 'Please sign in again.' };
+  const project = getProject(profile.project_id);
+  if (!project) return { error: 'Choose your project first.' };
+
+  const index = Number(form.get('milestone_index'));
+  const url = String(form.get('evidence_url') || '').trim();
+  const note = String(form.get('note') || '').trim().slice(0, 1000);
+
+  const progress = await loadProgress(profile.id, project.id);
+  if (index !== progress.current || index > 3) return { error: 'You can only submit the milestone you are working on.' };
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { error: 'Paste a full link, starting with https://' };
+  }
+  if (parsed.protocol !== 'https:') return { error: 'The link must start with https://' };
+  if (note.length < 20) return { error: 'Add a short note (at least 20 characters) on what you did and what you learned.' };
+
+  const admin = createSupabaseAdmin();
+  const { error } = await admin.from('progress').upsert(
+    {
+      user_id: profile.id,
+      project_id: project.id,
+      milestone_index: index,
+      status: 'submitted',
+      evidence_url: parsed.toString(),
+      note,
+      mentor_comment: null,
+      submitted_at: new Date().toISOString(),
+      reviewed_at: null,
+      reviewed_by: null,
+    },
+    { onConflict: 'user_id,project_id,milestone_index' }
+  );
+  if (error) return { error: 'Could not save your submission. Try again.' };
+  await admin.from('profiles').update({ last_active_at: new Date().toISOString() }).eq('id', profile.id);
+  await admin.from('flags').update({ resolved: true }).eq('user_id', profile.id).eq('milestone_index', index).eq('resolved', false);
+  revalidatePath('/project');
+  revalidatePath('/dashboard');
+  return { ok: `Submitted Week ${index + 1}. Your mentor will review it, and the next milestone is now open.` };
+}
+
+export async function dismissNudge(form: FormData) {
+  const profile = await getProfile();
+  if (!profile) redirect('/');
+  const id = Number(form.get('id'));
+  const admin = createSupabaseAdmin();
+  await admin.from('nudges').update({ dismissed: true }).eq('id', id).eq('user_id', profile.id);
+  revalidatePath('/dashboard');
+}

@@ -1,0 +1,117 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { dismissNudge } from '@/app/actions/student';
+import Ring from '@/components/Ring';
+import Shell from '@/components/Shell';
+import TutorChat from '@/components/TutorChat';
+import { getProject, TRACKS } from '@/content/projects';
+import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
+import { firstName, requireProfile, touchActivity } from '@/lib/session';
+import { createSupabaseAdmin } from '@/lib/supabase/server';
+
+export const dynamic = 'force-dynamic';
+
+export default async function Dashboard() {
+  const profile = await requireProfile(['student']);
+  const project = getProject(profile.project_id);
+  if (!project) redirect('/onboarding');
+
+  const admin = createSupabaseAdmin();
+  const [progress, nudgesRes, chatRes] = await Promise.all([
+    loadProgress(profile.id, project.id),
+    admin.from('nudges').select('id, message, created_at').eq('user_id', profile.id).eq('dismissed', false).order('created_at', { ascending: false }).limit(3),
+    admin.from('chat_messages').select('role, content').eq('user_id', profile.id).eq('project_id', project.id).order('created_at', { ascending: false }).limit(20),
+  ]);
+  await touchActivity(profile.id);
+
+  const name = firstName(profile);
+  const idx = Math.min(progress.current, 3);
+  const m = project.milestones[idx];
+  const nudges = nudgesRes.data ?? [];
+  const history = ((chatRes.data ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse();
+  const allSubmitted = progress.current >= 4;
+
+  return (
+    <Shell profile={profile} active="/dashboard">
+      <div className="with-tutor">
+        <div className="stack">
+          <section className="card hero-card">
+            <Ring done={progress.approved} />
+            <div style={{ flex: '1 1 260px' }}>
+              <p className="muted">Welcome back, {name}</p>
+              <h1 style={{ fontSize: 'clamp(24px,3vw,32px)', margin: '4px 0 8px' }}>{project.title}</h1>
+              <p className="muted">{TRACKS[project.track].name} track · {project.level}</p>
+            </div>
+            {progress.complete && (
+              <Link className="btn btn-primary" href="/certificate">View your certificate</Link>
+            )}
+          </section>
+
+          {nudges.length > 0 && (
+            <section className="stack" aria-label="Messages from your tutor">
+              {nudges.map((n) => (
+                <div key={n.id} className="alert info" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <span>{n.message}</span>
+                  <form action={dismissNudge}>
+                    <input type="hidden" name="id" value={n.id} />
+                    <button className="btn btn-line btn-sm" type="submit">Dismiss</button>
+                  </form>
+                </div>
+              ))}
+            </section>
+          )}
+
+          <section className="card">
+            <h2 style={{ fontSize: 20, marginBottom: 16 }}>Your milestones</h2>
+            <ol className="steps">
+              {project.milestones.map((ms, i) => {
+                const s = progress.states[i];
+                const cls = s === 'approved' ? 'done' : s === 'submitted' ? 'sub' : s === 'current' ? 'now' : s === 'changes_requested' ? 'fix' : '';
+                return (
+                  <li key={i} className={cls}>
+                    <span className="wk">Week {i + 1}</span>
+                    <p style={{ fontWeight: 600, margin: '2px 0 6px' }}>{ms.title}</p>
+                    <span className={`badge ${STATE_BADGE[s]}`}>{STATE_LABEL[s]}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+
+          <section className="card">
+            {allSubmitted ? (
+              <>
+                <h2 style={{ fontSize: 20 }}>All four milestones submitted</h2>
+                <p className="muted" style={{ marginTop: 8 }}>
+                  {progress.complete
+                    ? 'Every milestone is approved. Your certificate is ready.'
+                    : 'Your mentor is reviewing your work. Meanwhile, polish your README and demo video.'}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="ms-head">
+                  <div>
+                    <p className="muted small">This week · Week {idx + 1}</p>
+                    <h2 style={{ fontSize: 22, marginTop: 2 }}>{m.title}</h2>
+                  </div>
+                  <span className={`badge ${STATE_BADGE[progress.states[idx]]}`}>{STATE_LABEL[progress.states[idx]]}</span>
+                </div>
+                <p style={{ marginTop: 10 }}>{m.goal}</p>
+                <ul className="tasks">
+                  {m.tasks.map((t) => <li key={t}>{t}</li>)}
+                </ul>
+                <p className="small muted" style={{ marginTop: 12 }}><strong>Deliverable:</strong> {m.deliverable}</p>
+                <div style={{ marginTop: 16 }}>
+                  <Link className="btn btn-primary" href={`/project#week-${idx + 1}`}>Open milestone and submit</Link>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+
+        <TutorChat name={name} milestoneTitle={m.title} initial={history} />
+      </div>
+    </Shell>
+  );
+}
