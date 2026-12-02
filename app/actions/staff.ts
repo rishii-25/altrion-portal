@@ -62,7 +62,7 @@ export async function resolveFlag(form: FormData) {
   revalidatePath('/mentor');
 }
 
-const TRACK_IDS = ['ml', 'vlsi', 'robotics', 'embedded'];
+const TRACK_IDS = ['ml', 'vlsi', 'robotics', 'embedded', 'ev'];
 const ROLES = ['student', 'mentor', 'admin'];
 
 /** Admin approves an email and sets its role and track. Updates the profile too if they have signed in before. */
@@ -71,6 +71,7 @@ const TRACK_WORDS: [RegExp, string][] = [
   [/vlsi/i, 'vlsi'],
   [/robotics/i, 'robotics'],
   [/embedded/i, 'embedded'],
+  [/electric\s*vehicle|^ev$/i, 'ev'],
 ];
 
 /**
