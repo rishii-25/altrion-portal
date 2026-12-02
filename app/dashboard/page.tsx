@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { dismissNudge } from '@/app/actions/student';
 import Ring from '@/components/Ring';
 import Shell from '@/components/Shell';
+import SplitView from '@/components/SplitView';
 import TutorChat from '@/components/TutorChat';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
@@ -32,8 +33,8 @@ export default async function Dashboard() {
   const allSubmitted = progress.current >= 4;
 
   return (
-    <Shell profile={profile} active="/dashboard">
-      <div className="with-tutor">
+    <Shell profile={profile} active="/dashboard" split>
+      <SplitView tutor={<TutorChat name={name} milestoneTitle={m.title} initial={history} />}>
         <div className="stack">
           <section className="card hero-card">
             <Ring done={progress.approved} />
@@ -109,9 +110,7 @@ export default async function Dashboard() {
             )}
           </section>
         </div>
-
-        <TutorChat name={name} milestoneTitle={m.title} initial={history} />
-      </div>
+      </SplitView>
     </Shell>
   );
 }

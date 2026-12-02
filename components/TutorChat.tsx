@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Mark } from './Logo';
+import Markdown from './Markdown';
+import { useSplit } from './SplitView';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -25,6 +27,7 @@ export default function TutorChat({
   const [error, setError] = useState('');
   const [remaining, setRemaining] = useState<number | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const split = useSplit();
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
@@ -66,16 +69,35 @@ export default function TutorChat({
     <aside className="tutor" aria-label="AI tutor">
       <div className="tutor-head">
         <Mark size={26} />
-        <div>
+        <div style={{ flex: 1 }}>
           <strong>Altrion tutor</strong>
-          <small>Hints, not answers{remaining !== null ? ` · ${remaining} messages left today` : ''}</small>
+          <small>
+            {milestoneTitle} · hints, not answers{remaining !== null ? ` · ${remaining} left today` : ''}
+          </small>
         </div>
+        {split && (
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={split.swap}
+            title={`Move tutor to the ${split.side === 'left' ? 'right' : 'left'}`}
+            aria-label={`Move tutor to the ${split.side === 'left' ? 'right' : 'left'}`}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4" />
+            </svg>
+          </button>
+        )}
       </div>
       <div className="tutor-log" ref={logRef} aria-live="polite">
         {messages.map((m, i) => (
-          <p key={i} className={`msg ${m.role}`}>{m.content}</p>
+          m.role === 'assistant' ? (
+            <div key={i} className="msg assistant"><Markdown text={m.content} /></div>
+          ) : (
+            <p key={i} className="msg user">{m.content}</p>
+          )
         ))}
-        {busy && <p className="msg assistant muted">Thinking…</p>}
+        {busy && <p className="msg assistant thinking"><span /><span /><span /><em>Thinking</em></p>}
       </div>
       {error && <p className="alert bad" role="alert" style={{ margin: '8px 12px 0' }}>{error}</p>}
       <div className="chips" style={{ paddingTop: 10 }}>

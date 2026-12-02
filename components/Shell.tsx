@@ -14,9 +14,19 @@ const LINKS: Record<Profile['role'], { href: string; label: string }[]> = {
   ],
 };
 
-export default function Shell({ profile, active, children }: { profile: Profile; active: string; children: React.ReactNode }) {
+export default function Shell({
+  profile,
+  active,
+  split = false,
+  children,
+}: {
+  profile: Profile;
+  active: string;
+  split?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <>
+    <div className={split ? 'app app-split' : 'app'}>
       <header className="topbar">
         <div className="topbar-in">
           <Link href="/" aria-label="Altrion portal home" style={{ textDecoration: 'none' }}>
@@ -37,7 +47,7 @@ export default function Shell({ profile, active, children }: { profile: Profile;
           </div>
         </div>
       </header>
-      <main className="page">{children}</main>
-    </>
+      <main className={split ? 'page-split' : 'page'}>{children}</main>
+    </div>
   );
 }

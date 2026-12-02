@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Shell from '@/components/Shell';
 import SubmitForm from '@/components/SubmitForm';
+import SplitView from '@/components/SplitView';
 import TutorChat from '@/components/TutorChat';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
@@ -24,8 +25,8 @@ export default async function ProjectPage() {
   const idx = Math.min(progress.current, 3);
 
   return (
-    <Shell profile={profile} active="/project">
-      <div className="with-tutor">
+    <Shell profile={profile} active="/project" split>
+      <SplitView tutor={<TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} />}>
         <div className="stack">
           <section className="card">
             <p className="muted small">{TRACKS[project.track].name} track · {project.level}</p>
@@ -87,9 +88,7 @@ export default async function ProjectPage() {
             );
           })}
         </div>
-
-        <TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} />
-      </div>
+      </SplitView>
     </Shell>
   );
 }
