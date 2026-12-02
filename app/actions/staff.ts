@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getProject } from '@/content/projects';
 import { getProfile, type Role } from '@/lib/session';
+import { notifyReview } from '@/lib/mail';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
 async function requireStaff(roles: Role[] = ['mentor', 'admin']) {
@@ -35,9 +36,21 @@ export async function reviewMilestone(form: FormData) {
       user_id: row.user_id,
       message:
         decision === 'approved'
-          ? `Your mentor approved "${title}". Great work!`
+          ? `Your mentor approved "${title}". Great work!${row.milestone_index < 3 ? ` Week ${row.milestone_index + 2} is now unlocked.` : ''}`
           : `Your mentor asked for changes on "${title}": ${comment}`,
     });
+    const { data: student } = await admin.from('profiles').select('email, full_name').eq('id', row.user_id).single();
+    if (student?.email) {
+      await notifyReview({
+        to: student.email,
+        studentName: (student.full_name || '').split(' ')[0] || 'there',
+        week: row.milestone_index + 1,
+        milestoneTitle: title,
+        approved: decision === 'approved',
+        comment: comment || null,
+        nextTitle: row.milestone_index < 3 ? project?.milestones[row.milestone_index + 1]?.title ?? null : null,
+      });
+    }
   }
   revalidatePath('/mentor');
 }
@@ -53,6 +66,49 @@ const TRACK_IDS = ['ml', 'vlsi', 'robotics', 'embedded'];
 const ROLES = ['student', 'mentor', 'admin'];
 
 /** Admin approves an email and sets its role and track. Updates the profile too if they have signed in before. */
+const TRACK_WORDS: [RegExp, string][] = [
+  [/machine\s*learning|^ml$/i, 'ml'],
+  [/vlsi/i, 'vlsi'],
+  [/robotics/i, 'robotics'],
+  [/embedded/i, 'embedded'],
+];
+
+/**
+ * Bulk approve students by pasting rows copied from the Google Form responses sheet.
+ * Each row needs an email and a track; the last email in the row is used (the portal Gmail question
+ * comes after the auto-collected email). The name is the first plain-text cell.
+ */
+export async function bulkAllowlist(form: FormData) {
+  await requireStaff(['admin']);
+  const text = String(form.get('rows') || '');
+  const rows: { email: string; full_name: string | null; role: string; track: string }[] = [];
+  let skipped = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const cells = line.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((c) => c.trim().replace(/^"|"$/g, ''));
+    const emails = cells.filter((c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c));
+    const email = emails[emails.length - 1]?.toLowerCase();
+    let track: string | null = null;
+    for (const c of cells) {
+      const hit = TRACK_WORDS.find(([re]) => re.test(c) && c.length < 40);
+      if (hit) { track = hit[1]; break; }
+    }
+    const name = cells.find(
+      (c) => c && !c.includes('@') && !/^[0-9\s/:.,+-]+$/.test(c) && !/^(am|pm)$/i.test(c) && !TRACK_WORDS.some(([re]) => re.test(c)) && c.length <= 60 && !/^https?:/i.test(c)
+    ) || null;
+    if (!email || !track) { skipped++; continue; }
+    rows.push({ email, full_name: name, role: 'student', track });
+  }
+  const unique = [...new Map(rows.map((r) => [r.email, r])).values()];
+  if (unique.length) {
+    const admin = createSupabaseAdmin();
+    await admin.from('allowlist').upsert(unique, { onConflict: 'email' });
+    for (const r of unique) await admin.from('profiles').update({ role: 'student', track: r.track }).eq('email', r.email);
+  }
+  revalidatePath('/admin');
+  redirect(`/admin?bulk=${unique.length}&skipped=${skipped}`);
+}
+
 export async function saveAllowlist(form: FormData) {
   await requireStaff(['admin']);
   const email = String(form.get('email') || '').trim().toLowerCase();

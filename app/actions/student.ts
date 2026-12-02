@@ -2,8 +2,9 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getProject } from '@/content/projects';
+import { notifySubmission } from '@/lib/mail';
 import { loadProgress } from '@/lib/progress';
-import { getProfile } from '@/lib/session';
+import { firstName, getProfile } from '@/lib/session';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
 export async function chooseProject(form: FormData) {
@@ -39,6 +40,7 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
 
   const progress = await loadProgress(profile.id, project.id);
   if (index !== progress.current || index > 3) return { error: 'You can only submit the milestone you are working on.' };
+  if (progress.states[index] === 'submitted') return { error: 'This milestone is already waiting for review. You will get an email when your mentor reviews it.' };
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -46,6 +48,9 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
     return { error: 'Paste a full link, starting with https://' };
   }
   if (parsed.protocol !== 'https:') return { error: 'The link must start with https://' };
+  if (parsed.hostname !== 'github.com' || parsed.pathname.split('/').filter(Boolean).length < 2) {
+    return { error: 'Paste the link to your GitHub repository (or a file or commit in it), like https://github.com/your-name/your-project' };
+  }
   if (note.length < 20) return { error: 'Add a short note (at least 20 characters) on what you did and what you learned.' };
 
   const admin = createSupabaseAdmin();
@@ -67,9 +72,18 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
   if (error) return { error: 'Could not save your submission. Try again.' };
   await admin.from('profiles').update({ last_active_at: new Date().toISOString() }).eq('id', profile.id);
   await admin.from('flags').update({ resolved: true }).eq('user_id', profile.id).eq('milestone_index', index).eq('resolved', false);
+  await notifySubmission({
+    studentName: profile.full_name || firstName(profile),
+    studentEmail: profile.email,
+    projectTitle: project.title,
+    week: index + 1,
+    milestoneTitle: project.milestones[index].title,
+    url: parsed.toString(),
+    note,
+  });
   revalidatePath('/project');
   revalidatePath('/dashboard');
-  return { ok: `Submitted Week ${index + 1}. Your mentor will review it, and the next milestone is now open.` };
+  return { ok: `Submitted Week ${index + 1}. Your mentor will check your GitHub and review it. You'll get an email, and the next week unlocks once it's approved.` };
 }
 
 export async function dismissNudge(form: FormData) {

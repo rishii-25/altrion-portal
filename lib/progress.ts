@@ -18,7 +18,7 @@ export type MilestoneState = 'approved' | 'submitted' | 'changes_requested' | 'c
 export type ProgressSummary = {
   rows: ProgressRow[];
   states: MilestoneState[];
-  /** Index of the milestone the student should work on now (4 when everything is submitted). */
+  /** Index of the milestone the student is on now (4 when everything is approved). */
   current: number;
   approved: number;
   complete: boolean;
@@ -37,11 +37,12 @@ export async function loadProgress(userId: string, projectId: string): Promise<P
 
 export function summarize(rows: ProgressRow[]): ProgressSummary {
   const byIndex = new Map(rows.map((r) => [r.milestone_index, r]));
-  // The student works on the first milestone that is missing or sent back for changes.
+  // The student works on the first milestone that is not yet approved.
+  // The next week unlocks only after a mentor approves the current one.
   let current = 4;
   for (let i = 0; i < 4; i++) {
     const r = byIndex.get(i);
-    if (!r || r.status === 'changes_requested') {
+    if (!r || r.status !== 'approved') {
       current = i;
       break;
     }

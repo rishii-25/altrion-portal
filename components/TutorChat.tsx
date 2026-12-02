@@ -6,7 +6,7 @@ import { useSplit } from './SplitView';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
-const QUICK = ['I’m stuck on this step', 'Explain the key concept', 'Check my approach', 'What should I do next?'];
+const QUICK = ['How do I start this week?', 'Explain the key concept with an example', 'I got an error (I’ll paste it)', 'What should I do next?'];
 
 export default function TutorChat({
   name,
@@ -20,7 +20,7 @@ export default function TutorChat({
   const [messages, setMessages] = useState<Msg[]>(
     initial.length
       ? initial
-      : [{ role: 'assistant', content: `Hi ${name}! I'm your Altrion tutor. We're on "${milestoneTitle}". Tell me what you're trying to do or where you're stuck, and I'll guide you, step by step.` }]
+      : [{ role: 'assistant', content: `Hi ${name}! I'm your Altrion tutor. We're on "${milestoneTitle}".\n\nAsk me anything about it: how to start, a concept you don't get, or paste your code or error message and I'll show you what's wrong and how to fix it. I won't write the whole project for you, but I'll get you unstuck fast.` }]
   );
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);

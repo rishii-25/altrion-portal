@@ -17,8 +17,8 @@ export default function SubmitForm({ index, resubmit }: { index: number; resubmi
     <form action={action} className="stack" style={{ gap: 12, marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
       <input type="hidden" name="milestone_index" value={index} />
       <label className="field" htmlFor={`url-${index}`}>
-        Proof link (GitHub repo, commit, or screenshot)
-        <input className="input" id={`url-${index}`} name="evidence_url" type="url" placeholder="https://github.com/you/project" required />
+        GitHub link (your repository, or a file or commit in it)
+        <input className="input" id={`url-${index}`} name="evidence_url" type="url" placeholder="https://github.com/your-name/your-project" required />
       </label>
       <label className="field" htmlFor={`note-${index}`}>
         What did you do and learn?

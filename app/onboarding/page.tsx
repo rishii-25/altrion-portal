@@ -33,6 +33,11 @@ export default async function Onboarding() {
           <p className="muted">Welcome, {firstName(profile)}</p>
           <h1>Choose your {track.name} project</h1>
           <p className="muted" style={{ marginTop: 6 }}>{track.tagline} Pick the one that excites you most. You will build it over four weekly milestones.</p>
+          <p className="small" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
+            <span><span className="badge ok">Beginner</span> new to this track</span>
+            <span><span className="badge blue">Intermediate</span> you know the basics</span>
+            <span><span className="badge warn">Advanced</span> you have built projects before</span>
+          </p>
         </div>
       </div>
       <div className="projects">
@@ -40,7 +45,7 @@ export default async function Onboarding() {
           <form key={p.id} action={chooseProject}>
             <input type="hidden" name="project_id" value={p.id} />
             <button className="pick" type="submit" style={{ width: '100%', height: '100%' }}>
-              <span className={`badge ${p.level === 'Beginner' ? 'ok' : 'blue'}`}>{p.level}</span>
+              <span className={`badge ${p.level === 'Beginner' ? 'ok' : p.level === 'Advanced' ? 'warn' : 'blue'}`}>{p.level}</span>
               <h3>{p.title}</h3>
               <span className="muted">{p.summary}</span>
               <span className="small"><strong>You will finish with:</strong> {p.outcome}</span>

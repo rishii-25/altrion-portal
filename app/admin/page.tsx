@@ -1,4 +1,4 @@
-import { removeAllowlist, resetProject, saveAllowlist } from '@/app/actions/staff';
+import { bulkAllowlist, removeAllowlist, resetProject, saveAllowlist } from '@/app/actions/staff';
 import Shell from '@/components/Shell';
 import { getProject, TRACKS, type TrackId } from '@/content/projects';
 import { requireProfile, type Profile } from '@/lib/session';
@@ -14,7 +14,7 @@ const MESSAGES: Record<string, { cls: string; text: string }> = {
   track: { cls: 'bad', text: 'Students need a track.' },
 };
 
-export default async function AdminPage({ searchParams }: { searchParams: { saved?: string; error?: string } }) {
+export default async function AdminPage({ searchParams }: { searchParams: { saved?: string; error?: string; bulk?: string; skipped?: string } }) {
   const me = await requireProfile(['admin']);
   const admin = createSupabaseAdmin();
   const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -26,7 +26,12 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
   const list = (listRes.data ?? []) as Entry[];
   const profiles = new Map(((profilesRes.data ?? []) as Profile[]).map((p) => [p.email, p]));
   const messagesToday = (usageRes.data ?? []).reduce((a, r) => a + (r.count as number), 0);
-  const notice = searchParams.saved ? MESSAGES.saved : searchParams.error ? MESSAGES[searchParams.error] : null;
+  const notice = searchParams.bulk !== undefined
+    ? {
+        cls: Number(searchParams.skipped) > 0 ? 'info' : 'ok',
+        text: `Approved ${Number(searchParams.bulk) || 0} students.${Number(searchParams.skipped) > 0 ? ` Skipped ${searchParams.skipped} rows with no email or track: add those one by one above.` : ''}`,
+      }
+    : searchParams.saved ? MESSAGES.saved : searchParams.error ? MESSAGES[searchParams.error] : null;
 
   return (
     <Shell profile={me} active="/admin">
@@ -72,6 +77,21 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
             <button className="btn btn-primary" type="submit">Save</button>
           </form>
           {notice && <p className={`alert ${notice.cls}`} style={{ marginTop: 12 }}>{notice.text}</p>}
+        </section>
+
+        <section className="card">
+          <h2 style={{ fontSize: 20, marginBottom: 6 }}>Approve many students at once</h2>
+          <p className="muted small" style={{ marginBottom: 14 }}>
+            In the responses Google Sheet, select the full rows of the students to approve, copy them (Ctrl + C) and paste here.
+            Each row needs the student's Gmail and track. Existing students are updated, not duplicated.
+          </p>
+          <form action={bulkAllowlist} className="stack" style={{ gap: 12 }}>
+            <label className="field" htmlFor="bulk-rows">
+              Rows from the responses sheet
+              <textarea className="textarea" id="bulk-rows" name="rows" rows={6} required placeholder="Paste rows here" style={{ fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 13 }} />
+            </label>
+            <div><button className="btn btn-primary" type="submit">Approve all</button></div>
+          </form>
         </section>
 
         <section className="stack">

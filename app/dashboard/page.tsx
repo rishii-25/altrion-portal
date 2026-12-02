@@ -21,7 +21,7 @@ export default async function Dashboard() {
   const [progress, nudgesRes, chatRes] = await Promise.all([
     loadProgress(profile.id, project.id),
     admin.from('nudges').select('id, message, created_at').eq('user_id', profile.id).eq('dismissed', false).order('created_at', { ascending: false }).limit(3),
-    admin.from('chat_messages').select('role, content').eq('user_id', profile.id).eq('project_id', project.id).order('created_at', { ascending: false }).limit(20),
+    admin.from('chat_messages').select('role, content').eq('user_id', profile.id).eq('project_id', project.id).order('id', { ascending: false }).limit(20),
   ]);
   await touchActivity(profile.id);
 
@@ -82,7 +82,7 @@ export default async function Dashboard() {
           <section className="card">
             {allSubmitted ? (
               <>
-                <h2 style={{ fontSize: 20 }}>All four milestones submitted</h2>
+                <h2 style={{ fontSize: 20 }}>All four milestones approved</h2>
                 <p className="muted" style={{ marginTop: 8 }}>
                   {progress.complete
                     ? 'Every milestone is approved. Your certificate is ready.'

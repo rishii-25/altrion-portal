@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
     .select('role, content')
     .eq('user_id', profile.id)
     .eq('project_id', project.id)
-    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .limit(HISTORY_TURNS);
 
   const history: ChatTurn[] = ((recent as ChatTurn[]) ?? []).reverse();

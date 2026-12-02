@@ -18,7 +18,7 @@ export default async function ProjectPage() {
   const admin = createSupabaseAdmin();
   const [progress, chatRes] = await Promise.all([
     loadProgress(profile.id, project.id),
-    admin.from('chat_messages').select('role, content').eq('user_id', profile.id).eq('project_id', project.id).order('created_at', { ascending: false }).limit(20),
+    admin.from('chat_messages').select('role, content').eq('user_id', profile.id).eq('project_id', project.id).order('id', { ascending: false }).limit(20),
   ]);
   const history = ((chatRes.data ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse();
   const rowFor = (i: number) => progress.rows.find((r) => r.milestone_index === i);
@@ -62,7 +62,7 @@ export default async function ProjectPage() {
                   <span className={`badge ${STATE_BADGE[s]}`}>{STATE_LABEL[s]}</span>
                 </div>
                 {locked ? (
-                  <p className="muted" style={{ marginTop: 10 }}>Opens after you submit Week {i}.</p>
+                  <p className="muted" style={{ marginTop: 10 }}>Opens after your mentor approves Week {i}.</p>
                 ) : (
                   <>
                     <p style={{ marginTop: 10 }}>{m.goal}</p>
