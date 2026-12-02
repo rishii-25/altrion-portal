@@ -6,7 +6,7 @@ create table if not exists public.allowlist (
   email       text primary key,
   full_name   text,
   role        text not null default 'student' check (role in ('student','mentor','admin')),
-  track       text check (track in ('ml','vlsi','robotics','embedded')),
+  track       text check (track in ('ml','vlsi','robotics','embedded','ev')),
   created_at  timestamptz not null default now()
 );
 
@@ -15,7 +15,7 @@ create table if not exists public.profiles (
   email               text not null unique,
   full_name           text,
   role                text not null default 'student' check (role in ('student','mentor','admin')),
-  track               text check (track in ('ml','vlsi','robotics','embedded')),
+  track               text check (track in ('ml','vlsi','robotics','embedded','ev')),
   project_id          text,
   project_started_at  timestamptz,
   last_active_at      timestamptz,
