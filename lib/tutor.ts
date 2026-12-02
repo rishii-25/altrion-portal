@@ -38,6 +38,7 @@ const TRACK_NOTES: Record<TrackId, string> = {
   vlsi: 'Verilog with Icarus Verilog + GTKWave or EDA Playground. Separate synthesizable RTL from testbench code. Explain blocking vs non-blocking, reset, sensitivity lists and how to read a waveform. Encourage self-checking testbenches.',
   robotics: 'Arduino C++ (or Tinkercad/Wokwi simulation), ROS 2 with Python (rclpy) and Gazebo. Explain sensor reading, PWM, PID tuning, topics/nodes. Give exact terminal commands for ROS 2 when relevant.',
   embedded: 'Embedded C/Arduino on ESP32/STM32, or Wokwi simulation. Explain pins, timing, interrupts, I2C/SPI/UART and MQTT. Encourage Serial prints for debugging and checking wiring against the datasheet.',
+  ev: 'Python (NumPy, SciPy, Matplotlib) for vehicle, battery and motor models; LTspice or ngspice for power electronics; optional MATLAB/Simulink if their college has a licence; ESP32/Arduino for BMS hardware. Always check units (W vs Wh, A vs Ah, C-rate), sign conventions for charge/discharge, and give the physics behind each equation. Safety first: never encourage handling lithium cells or high voltage without supervision; prefer simulation.',
 };
 
 export function buildSystemPrompt(opts: {
