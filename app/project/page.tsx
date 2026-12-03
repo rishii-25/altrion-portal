@@ -3,6 +3,7 @@ import Shell from '@/components/Shell';
 import SubmitForm from '@/components/SubmitForm';
 import { requestHumanReview } from '@/app/actions/student';
 import SplitView from '@/components/SplitView';
+import DeadlineStrip from '@/components/DeadlineStrip';
 import TutorChat from '@/components/TutorChat';
 import { FREE_MESSAGES, hasWorkingKey } from '@/lib/own-key';
 import WeekFlow, { SubmitHelp } from '@/components/WeekFlow';
@@ -33,9 +34,15 @@ export default async function ProjectPage() {
     <Shell profile={profile} active="/project" split>
       <SplitView tutor={<TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} needsKey={needsKey} />}>
         <div className="stack">
+          <DeadlineStrip />
           <section className="card">
             <p className="muted small">{TRACKS[project.track].name} track · {project.level}</p>
             <h1 style={{ fontSize: 'clamp(24px,3vw,32px)', margin: '4px 0 10px' }}>{project.title}</h1>
+            {progress.rows.length === 0 && (
+              <p className="small muted" style={{ marginBottom: 10 }}>
+                Picked the wrong one? <Link href="/onboarding?change=1">Change project</Link> (possible until you submit Week 1).
+              </p>
+            )}
             <p>{project.summary}</p>
             <div className="kv" style={{ marginTop: 16 }}>
               <strong>Outcome</strong><span>{project.outcome}</span>

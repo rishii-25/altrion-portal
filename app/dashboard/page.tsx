@@ -4,6 +4,8 @@ import { dismissNudge } from '@/app/actions/student';
 import Ring from '@/components/Ring';
 import Shell from '@/components/Shell';
 import SplitView from '@/components/SplitView';
+import DeadlineCard from '@/components/DeadlineCard';
+import GettingStarted from '@/components/GettingStarted';
 import TutorChat from '@/components/TutorChat';
 import { FREE_MESSAGES, hasWorkingKey } from '@/lib/own-key';
 import WeekFlow from '@/components/WeekFlow';
@@ -32,7 +34,8 @@ export default async function Dashboard() {
   const idx = Math.min(progress.current, 3);
   const m = project.milestones[idx];
   const nudges = nudgesRes.data ?? [];
-  const needsKey = FREE_MESSAGES() === 0 && !(await hasWorkingKey(profile.id));
+  const keyOk = await hasWorkingKey(profile.id);
+  const needsKey = FREE_MESSAGES() === 0 && !keyOk;
   const history = ((chatRes.data ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse();
   const allSubmitted = progress.current >= 4;
 
@@ -51,6 +54,9 @@ export default async function Dashboard() {
               <Link className="btn btn-primary" href="/certificate">Get your certificate</Link>
             )}
           </section>
+
+          <GettingStarted keyConnected={keyOk} week1Submitted={progress.rows.length > 0} />
+          <DeadlineCard approved={progress.approved} complete={progress.complete} />
 
           {nudges.length > 0 && (
             <section className="stack" aria-label="Messages from your tutor">

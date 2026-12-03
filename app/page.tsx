@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import LoginForm from '@/components/LoginForm';
 import { Logo, Pinout } from '@/components/Logo';
@@ -27,6 +28,9 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
       </section>
       <section className="login-form">
         <LoginForm initialError={searchParams.error ? ERRORS[searchParams.error] : undefined} />
+        <p className="small muted login-legal">
+          By signing in you agree to our <Link href="/privacy">privacy policy and cohort rules</Link>. New here? Read the <Link href="/help">FAQ</Link>.
+        </p>
       </section>
     </main>
   );

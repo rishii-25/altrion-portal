@@ -34,3 +34,18 @@ export function daysUntilDue(week: number, now = Date.now()): number {
 export function fmtDate(d: Date): string {
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 }
+
+/** Last moment to submit any week (end of FINAL_DEADLINE day, India time). Default: one grace week after Week 4. */
+export function finalDeadline(): Date {
+  const s = process.env.FINAL_DEADLINE || '2027-01-18';
+  return new Date(`${s}T23:59:59+05:30`);
+}
+
+export function submissionsClosed(now = Date.now()): boolean {
+  return now > finalDeadline().getTime();
+}
+
+/** End of a week's due day (11:59 pm India time). */
+export function dueEnd(week: number): Date {
+  return new Date(dueDate(week).getTime() + DAY - 1000);
+}

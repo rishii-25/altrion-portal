@@ -19,7 +19,7 @@ import {
   type Certificate,
 } from '@/lib/certificates';
 import { loadProgress, type MilestoneState } from '@/lib/progress';
-import { dueDate } from '@/lib/schedule';
+import { dueDate, finalDeadline, fmtDate } from '@/lib/schedule';
 import { requireProfile } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -148,7 +148,7 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
           </div>
           <div className="cert-lock-cta">
             <Link className={nextState === 'submitted' ? 'btn btn-line' : 'btn btn-primary'} href={cta.href}>{cta.label}</Link>
-            <p className="cert-lock-hint">Average score {DISTINCTION_SCORE}+ earns “with Distinction”.</p>
+            <p className="cert-lock-hint">Average score {DISTINCTION_SCORE}+ earns “with Distinction”. Final deadline: {fmtDate(finalDeadline())}.</p>
           </div>
         </section>
         <div className="cert-ghost" aria-hidden="true">

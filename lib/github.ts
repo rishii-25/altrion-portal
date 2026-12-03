@@ -123,3 +123,36 @@ export async function fetchSnapshot(url: string): Promise<Snapshot> {
     return { ok: false, reason: 'error', message: e instanceof Error ? e.message : 'Could not reach GitHub.' };
   }
 }
+
+/**
+ * Quick check at submit time: is the repository public and does the linked folder have files?
+ * Returns ok:false only when GitHub clearly says no; network trouble or rate limits never block a submission.
+ */
+export async function checkGitHubLink(url: string): Promise<{ ok: true } | { ok: false; message: string } | { ok: 'unknown' }> {
+  const p = parseGitHubUrl(url);
+  if (!p) return { ok: false, message: 'That isn’t a GitHub repository link. It should look like https://github.com/your-name/your-repo/tree/main/week1' };
+  if (p.kind === 'commit') return { ok: true };
+  const base = `https://api.github.com/repos/${p.owner}/${p.repo}`;
+  try {
+    const r = await getJson(base);
+    if (r.status === 404) {
+      return { ok: false, message: `We can’t open github.com/${p.owner}/${p.repo}. Check the link, and make sure the repository is Public (repo Settings → General → Danger Zone → Change visibility).` };
+    }
+    if (!r.data) return { ok: 'unknown' };
+    const ref = p.ref || (r.data.default_branch as string);
+    const t = await getJson(`${base}/git/trees/${encodeURIComponent(ref)}?recursive=1`);
+    if (t.status === 409) return { ok: false, message: 'Your repository is empty. Upload this week’s folder first, then submit.' };
+    if (t.status === 404) return { ok: false, message: `The branch “${ref}” wasn’t found in your repository. Open the folder on GitHub and copy the link from the address bar.` };
+    if (!t.data) return { ok: 'unknown' };
+    const files: { path: string; type: string }[] = (t.data.tree ?? []).filter((f: { type: string }) => f.type === 'blob');
+    let scope = p.path;
+    if (p.kind === 'blob') scope = scope.includes('/') ? scope.slice(0, scope.lastIndexOf('/')) : '';
+    if (!files.length) return { ok: false, message: 'Your repository has no files yet. Upload this week’s folder first, then submit.' };
+    if (scope && !files.some((f) => f.path === scope || f.path.startsWith(scope + '/'))) {
+      return { ok: false, message: `The folder “${scope}” isn’t in your repository on branch “${ref}”. Check the folder name (it’s case-sensitive) and that you committed it, then copy the link from the address bar.` };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: 'unknown' };
+  }
+}

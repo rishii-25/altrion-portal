@@ -3,18 +3,22 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getProject } from '@/content/projects';
 import { cleanCertName, issueCertificate } from '@/lib/certificates';
+import { checkGitHubLink } from '@/lib/github';
 import { notifySubmission } from '@/lib/mail';
-import { loadProgress } from '@/lib/progress';
+import { canSwitchProject, loadProgress } from '@/lib/progress';
+import { finalDeadline, fmtDate, submissionsClosed } from '@/lib/schedule';
 import { firstName, getProfile } from '@/lib/session';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
 export async function chooseProject(form: FormData) {
   const profile = await getProfile();
   if (!profile || profile.role !== 'student') redirect('/');
-  if (profile.project_id) redirect('/dashboard');
+  const switching = Boolean(profile.project_id);
+  if (switching && !(await canSwitchProject(profile.id))) redirect('/dashboard');
   const project = getProject(String(form.get('project_id') || ''));
   // Students can only pick a project from the track they were approved for.
   if (!project || project.track !== profile.track) redirect('/onboarding');
+  if (project.id === profile.project_id) redirect('/dashboard');
   const admin = createSupabaseAdmin();
   await admin
     .from('profiles')
@@ -22,7 +26,9 @@ export async function chooseProject(form: FormData) {
     .eq('id', profile.id);
   await admin.from('nudges').insert({
     user_id: profile.id,
-    message: `Welcome to ${project.title}! First, connect your free Gemini key (tutor panel or Settings, 2 minutes) so the AI tutor can help you. Then start Week 1 on the Project page.`,
+    message: switching
+      ? `You switched to ${project.title}. Start Week 1 on the Project page. You can still change until you submit Week 1.`
+      : `Welcome to ${project.title}! First, connect your free Gemini key (tutor panel or Settings, 2 minutes) so the AI tutor can help you. Then start Week 1 on the Project page.`,
   });
   redirect('/dashboard');
 }
@@ -34,6 +40,8 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
   if (!profile || profile.role !== 'student') return { error: 'Please sign in again.' };
   const project = getProject(profile.project_id);
   if (!project) return { error: 'Choose your project first.' };
+
+  if (submissionsClosed()) return { error: `Submissions closed on ${fmtDate(finalDeadline())}. Work you submitted before then is still being reviewed.` };
 
   const index = Number(form.get('milestone_index'));
   const url = String(form.get('evidence_url') || '').trim();
@@ -53,6 +61,10 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
     return { error: 'Paste the link to your GitHub repository (or a file or commit in it), like https://github.com/your-name/your-project' };
   }
   if (note.length < 20) return { error: 'Add a short note (at least 20 characters) on what you did and what you learned.' };
+
+  // Catch private repos, typos and missing folders now, instead of after a review.
+  const link = await checkGitHubLink(url);
+  if (link.ok === false) return { error: link.message };
 
   const admin = createSupabaseAdmin();
   const { error } = await admin.from('progress').upsert(
@@ -165,3 +177,4 @@ export async function claimCertificate(_prev: ClaimState, form: FormData): Promi
   revalidatePath('/dashboard');
   redirect('/certificate?claimed=1');
 }
+

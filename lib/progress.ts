@@ -78,3 +78,9 @@ export const STATE_BADGE: Record<MilestoneState, string> = {
   current: 'blue',
   locked: '',
 };
+
+/** A student can change project until they submit anything (Week 1 included). */
+export async function canSwitchProject(userId: string): Promise<boolean> {
+  const { count, error } = await createSupabaseAdmin().from('progress').select('id', { count: 'exact', head: true }).eq('user_id', userId);
+  return !error && (count ?? 0) === 0;
+}

@@ -1,14 +1,21 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { chooseProject } from '@/app/actions/student';
 import Shell from '@/components/Shell';
-import { projectsForTrack, TRACKS, type TrackId } from '@/content/projects';
+import { getProject, projectsForTrack, TRACKS, type TrackId } from '@/content/projects';
+import { canSwitchProject } from '@/lib/progress';
 import { firstName, requireProfile } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Onboarding() {
+const LEVEL_BADGE = (l: string) => (l === 'Beginner' ? 'ok' : l === 'Advanced' ? 'warn' : 'blue');
+
+export default async function Onboarding({ searchParams }: { searchParams: { pick?: string; change?: string } }) {
   const profile = await requireProfile(['student']);
-  if (profile.project_id) redirect('/dashboard');
+  const changing = Boolean(profile.project_id);
+  // Switching is allowed until the student submits anything.
+  if (changing && !(searchParams.change === '1' && (await canSwitchProject(profile.id)))) redirect('/dashboard');
+  const q = changing ? 'change=1&' : '';
 
   if (!profile.track) {
     return (
@@ -25,12 +32,50 @@ export default async function Onboarding() {
 
   const track = TRACKS[profile.track as TrackId];
   const projects = projectsForTrack(profile.track);
+  const picked = searchParams.pick ? getProject(searchParams.pick) : null;
+
+  // Step 2: confirm the choice.
+  if (picked && picked.track === profile.track) {
+    return (
+      <Shell profile={profile} active="/dashboard">
+        <div className="stack" style={{ maxWidth: 820 }}>
+          <Link href={`/onboarding?${q}`} className="small">← Back to all projects</Link>
+          <section className="card confirm-card">
+            <span className={`badge ${LEVEL_BADGE(picked.level)}`}>{picked.level}</span>
+            <h1 style={{ fontSize: 'clamp(24px,3vw,32px)', marginTop: 8 }}>{picked.title}</h1>
+            <p className="muted" style={{ marginTop: 6 }}>{picked.summary}</p>
+            <div className="kv" style={{ marginTop: 16 }}>
+              <strong>You’ll finish with</strong><span>{picked.outcome}</span>
+              <strong>Tools</strong><span>{picked.tools.join(', ')}</span>
+              <strong>You need</strong><span>{picked.setup}</span>
+            </div>
+            <h2 style={{ fontSize: 18, marginTop: 20 }}>Your four weeks</h2>
+            <ol className="confirm-weeks">
+              {picked.milestones.map((m, i) => (
+                <li key={i}><b>Week {i + 1}: {m.title}</b><span className="muted">{m.goal}</span></li>
+              ))}
+            </ol>
+            <p className="alert info" style={{ marginTop: 16 }}>
+              You can change your project until you submit Week 1. After that it stays fixed, so pick the one you can finish in four weeks.
+            </p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
+              <form action={chooseProject}>
+                <input type="hidden" name="project_id" value={picked.id} />
+                <button className="btn btn-primary" type="submit">{changing ? 'Switch to this project' : 'Yes, start this project'}</button>
+              </form>
+              <Link className="btn btn-line" href={`/onboarding?${q}`}>See other projects</Link>
+            </div>
+          </section>
+        </div>
+      </Shell>
+    );
+  }
 
   return (
     <Shell profile={profile} active="/dashboard">
       <div className="page-head">
         <div>
-          <p className="muted">Welcome, {firstName(profile)}</p>
+          <p className="muted">{changing ? 'Change project' : `Welcome, ${firstName(profile)}`}</p>
           <h1>Choose your {track.name} project</h1>
           <p className="muted" style={{ marginTop: 6 }}>{track.tagline} Pick the one that excites you most. You will build it over four weekly milestones.</p>
           <p className="small" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
@@ -39,24 +84,22 @@ export default async function Onboarding() {
             <span><span className="badge warn">Advanced</span> you have built projects before</span>
           </p>
         </div>
+        {changing && <Link className="btn btn-line" href="/dashboard">Keep my current project</Link>}
       </div>
       <div className="projects">
         {projects.map((p) => (
-          <form key={p.id} action={chooseProject}>
-            <input type="hidden" name="project_id" value={p.id} />
-            <button className="pick" type="submit" style={{ width: '100%', height: '100%' }}>
-              <span className={`badge ${p.level === 'Beginner' ? 'ok' : p.level === 'Advanced' ? 'warn' : 'blue'}`}>{p.level}</span>
-              <h3>{p.title}</h3>
-              <span className="muted">{p.summary}</span>
-              <span className="small"><strong>You will finish with:</strong> {p.outcome}</span>
-              <span className="small muted"><strong>Tools:</strong> {p.tools.join(', ')}</span>
-              <span className="small muted"><strong>You need:</strong> {p.setup}</span>
-              <span className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start', marginTop: 4 }}>Start this project</span>
-            </button>
-          </form>
+          <Link key={p.id} href={`/onboarding?${q}pick=${p.id}`} className="pick" aria-current={p.id === profile.project_id ? 'true' : undefined}>
+            <span className={`badge ${LEVEL_BADGE(p.level)}`}>{p.level}{p.id === profile.project_id ? ' · current' : ''}</span>
+            <h3>{p.title}</h3>
+            <span className="muted">{p.summary}</span>
+            <span className="small"><strong>You will finish with:</strong> {p.outcome}</span>
+            <span className="small muted"><strong>Tools:</strong> {p.tools.join(', ')}</span>
+            <span className="small muted"><strong>You need:</strong> {p.setup}</span>
+            <span className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start', marginTop: 4 }}>See details</span>
+          </Link>
         ))}
       </div>
-      <p className="small muted" style={{ marginTop: 16 }}>Once you start, changing projects needs your mentor's approval.</p>
+      <p className="small muted" style={{ marginTop: 16 }}>You can change your project until you submit Week 1.</p>
     </Shell>
   );
 }
