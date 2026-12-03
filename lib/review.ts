@@ -4,6 +4,7 @@
 import { getProject } from '@/content/projects';
 import { generateJson } from './ai';
 import { fetchSnapshot } from './github';
+import { announceUnlock } from './certificates';
 import { notifyReview } from './mail';
 import { createSupabaseAdmin } from './supabase/server';
 
@@ -130,7 +131,9 @@ ${filesText}`;
   const clearFail = ai.verdict === 'changes' && ai.score < PASS();
   const risky = Boolean(ai.concerns);
 
-  if (MODE() === 'auto' && !risky && (clearPass || clearFail)) {
+  // The final week issues the certificate, so a person always approves it (FINAL_WEEK_HUMAN=off to allow AI).
+  const finalNeedsHuman = row.milestone_index === 3 && (process.env.FINAL_WEEK_HUMAN || 'on').toLowerCase() !== 'off';
+  if (MODE() === 'auto' && !risky && (clearFail || (clearPass && !finalNeedsHuman))) {
     const comment = studentComment(ai);
     const status = clearPass ? 'approved' : 'changes_requested';
     await save({ ...record, status, mentor_comment: comment, reviewed_at: now, reviewed_by_ai: true });
@@ -141,7 +144,10 @@ ${filesText}`;
   await save(record);
   await admin.from('nudges').insert({
     user_id: row.user_id,
-    message: `Week ${row.milestone_index + 1} is with a mentor for review. You'll get an email when it's done.`,
+    message:
+      row.milestone_index === 3
+        ? 'Your final week passed the AI check and is now with a mentor for the final review. Your certificate is issued once they approve it.'
+        : `Week ${row.milestone_index + 1} is with a mentor for review. You'll get an email when it's done.`,
   });
   return { outcome: 'needs_human', message: 'A mentor will review this one.' };
 }
@@ -154,12 +160,13 @@ async function tell(
   approved: boolean,
   comment: string
 ) {
+  if (approved && row.milestone_index === 3) return announceUnlock(row.user_id, comment);
   const admin = createSupabaseAdmin();
   const title = project.milestones[row.milestone_index].title;
   await admin.from('nudges').insert({
     user_id: row.user_id,
     message: approved
-      ? `Week ${row.milestone_index + 1} "${title}" is approved.${row.milestone_index < 3 ? ` Week ${row.milestone_index + 2} is now unlocked.` : ' Your certificate is ready!'}`
+      ? `Week ${row.milestone_index + 1} "${title}" is approved.${row.milestone_index < 3 ? ` Week ${row.milestone_index + 2} is now unlocked.` : ''}`
       : `Week ${row.milestone_index + 1} needs a few changes. See the feedback on your Project page, fix it and resubmit.`,
   });
   if (email) {

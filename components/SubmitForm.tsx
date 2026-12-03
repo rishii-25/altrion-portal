@@ -60,7 +60,11 @@ export default function SubmitForm({ index, resubmit }: { index: number; resubmi
       {review && review.outcome === 'approved' && <p className="alert ok" role="status">Approved! The next week is now unlocked. Your feedback is shown above.</p>}
       {review && review.outcome === 'changes_requested' && <p className="alert bad" role="status">A few things need fixing. Read the feedback above, update your GitHub and resubmit.</p>}
       {review && (review.outcome === 'needs_human' || review.outcome === 'skipped') && (
-        <p className="alert info" role="status">Submitted. A mentor will review this week; you’ll get an email when it’s done.</p>
+        <p className="alert info" role="status">
+          {index === 3
+            ? 'Submitted. Your final week gets a quick AI check and then a mentor review before your certificate is issued. You’ll get an email.'
+            : 'Submitted. A mentor will review this week; you’ll get an email when it’s done.'}
+        </p>
       )}
     </form>
   );

@@ -46,7 +46,7 @@ export default async function Dashboard() {
               <p className="muted">{TRACKS[project.track].name} track · {project.level}</p>
             </div>
             {progress.complete && (
-              <Link className="btn btn-primary" href="/certificate">View your certificate</Link>
+              <Link className="btn btn-primary" href="/certificate">Get your certificate</Link>
             )}
           </section>
 
@@ -87,7 +87,7 @@ export default async function Dashboard() {
                 <h2 style={{ fontSize: 20 }}>All four milestones approved</h2>
                 <p className="muted" style={{ marginTop: 8 }}>
                   {progress.complete
-                    ? 'Every milestone is approved. Your certificate is ready.'
+                    ? 'Every milestone is approved. Your certificate is unlocked: claim it now.'
                     : 'Your mentor is reviewing your work. Meanwhile, polish your README and demo video.'}
                 </p>
               </>

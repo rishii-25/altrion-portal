@@ -100,3 +100,32 @@ export async function sendDigest(subject: string, html: string) {
 }
 
 export { esc as escapeHtml };
+
+export async function notifyCertificate(opts: { to: string; studentName: string; projectTitle: string; code: string; distinction: boolean }) {
+  const verify = `${SITE}/verify/${opts.code}`;
+  await send(
+    opts.to,
+    `Altrion: your certificate is ready${opts.distinction ? ' (with Distinction)' : ''}`,
+    layout(
+      'Congratulations! Your certificate is ready',
+      `<p style="margin:0 0 8px">Hi ${esc(opts.studentName)}, you completed all four milestones of <b>${esc(opts.projectTitle)}</b>${opts.distinction ? ', <b>with Distinction</b>' : ''}.</p>
+       <p style="margin:0 0 8px">Certificate ID: <b>${esc(opts.code)}</b><br>Anyone can verify it at <a href="${verify}">${verify}</a></p>
+       <p style="margin:0">Open it in the portal to download it as a PDF and add it to your LinkedIn profile in one click.</p>`,
+      { label: 'Open my certificate', href: `${SITE}/certificate` }
+    )
+  );
+}
+
+export async function notifyCertificateUnlocked(opts: { to: string; studentName: string; projectTitle: string; comment: string | null }) {
+  await send(
+    opts.to,
+    'Altrion: all 4 weeks approved, claim your certificate',
+    layout(
+      'Your certificate is unlocked',
+      `<p style="margin:0 0 8px">Hi ${esc(opts.studentName)}, your mentor approved your final week of <b>${esc(opts.projectTitle)}</b>. That's all four milestones done.</p>
+       ${opts.comment ? `<p style="margin:0 0 8px;padding:10px 12px;background:#F1F5FF;border-radius:8px">${esc(opts.comment).replace(/\n/g, '<br>')}</p>` : ''}
+       <p style="margin:0">Open the portal, enter your name exactly as you want it printed, and claim your verifiable certificate.</p>`,
+      { label: 'Claim my certificate', href: `${SITE}/certificate` }
+    )
+  );
+}

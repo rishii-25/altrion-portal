@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getProject } from '@/content/projects';
 import { getProfile, type Role } from '@/lib/session';
+import { announceUnlock } from '@/lib/certificates';
 import { notifyReview } from '@/lib/mail';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
@@ -32,24 +33,29 @@ export async function reviewMilestone(form: FormData) {
   if (row) {
     const project = getProject(row.project_id);
     const title = project?.milestones[row.milestone_index]?.title ?? `Week ${row.milestone_index + 1}`;
-    await admin.from('nudges').insert({
-      user_id: row.user_id,
-      message:
-        decision === 'approved'
-          ? `Your mentor approved "${title}". Great work!${row.milestone_index < 3 ? ` Week ${row.milestone_index + 2} is now unlocked.` : ''}`
-          : `Your mentor asked for changes on "${title}": ${comment}`,
-    });
-    const { data: student } = await admin.from('profiles').select('email, full_name').eq('id', row.user_id).single();
-    if (student?.email) {
-      await notifyReview({
-        to: student.email,
-        studentName: (student.full_name || '').split(' ')[0] || 'there',
-        week: row.milestone_index + 1,
-        milestoneTitle: title,
-        approved: decision === 'approved',
-        comment: comment || null,
-        nextTitle: row.milestone_index < 3 ? project?.milestones[row.milestone_index + 1]?.title ?? null : null,
+    if (decision === 'approved' && row.milestone_index === 3) {
+      // Final week: one message, "your certificate is unlocked", instead of the usual review email.
+      await announceUnlock(row.user_id, comment || null);
+    } else {
+      await admin.from('nudges').insert({
+        user_id: row.user_id,
+        message:
+          decision === 'approved'
+            ? `Your mentor approved "${title}". Great work! Week ${row.milestone_index + 2} is now unlocked.`
+            : `Your mentor asked for changes on "${title}": ${comment}`,
       });
+      const { data: student } = await admin.from('profiles').select('email, full_name').eq('id', row.user_id).single();
+      if (student?.email) {
+        await notifyReview({
+          to: student.email,
+          studentName: (student.full_name || '').split(' ')[0] || 'there',
+          week: row.milestone_index + 1,
+          milestoneTitle: title,
+          approved: decision === 'approved',
+          comment: comment || null,
+          nextTitle: row.milestone_index < 3 ? project?.milestones[row.milestone_index + 1]?.title ?? null : null,
+        });
+      }
     }
   }
   revalidatePath('/mentor');

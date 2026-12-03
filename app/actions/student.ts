@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getProject } from '@/content/projects';
+import { cleanCertName, issueCertificate } from '@/lib/certificates';
 import { notifySubmission } from '@/lib/mail';
 import { loadProgress } from '@/lib/progress';
 import { firstName, getProfile } from '@/lib/session';
@@ -118,4 +119,20 @@ export async function dismissNudge(form: FormData) {
   const admin = createSupabaseAdmin();
   await admin.from('nudges').update({ dismissed: true }).eq('id', id).eq('user_id', profile.id);
   revalidatePath('/dashboard');
+}
+
+export type ClaimState = { error?: string };
+
+/** Student claims their certificate after all four weeks are approved, with the name they want printed. */
+export async function claimCertificate(_prev: ClaimState, form: FormData): Promise<ClaimState> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== 'student') return { error: 'Please sign in again.' };
+  if (form.get('confirm') !== 'yes') return { error: 'Tick the box to confirm the name is correct.' };
+  const { name, error } = cleanCertName(String(form.get('full_name') || ''));
+  if (!name) return { error };
+  const res = await issueCertificate(profile.id, name);
+  if (!res.cert) return { error: res.error || 'Could not issue the certificate.' };
+  revalidatePath('/certificate');
+  revalidatePath('/dashboard');
+  redirect('/certificate?claimed=1');
 }

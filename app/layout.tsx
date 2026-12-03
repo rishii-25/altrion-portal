@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://altrion-portal.vercel.app'),
   title: 'Altrion Portal',
   description: 'Your Altrion track, project, progress and AI tutor in one place.',
   icons: { icon: '/favicon.svg' },
