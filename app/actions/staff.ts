@@ -5,7 +5,7 @@ import { getProject } from '@/content/projects';
 import { getProfile, type Role } from '@/lib/session';
 import { announceUnlock } from '@/lib/certificates';
 import { notifyReview } from '@/lib/mail';
-import { runReviewBacklog } from '@/lib/review';
+import { runReviewBacklog, studentComment, type AiReview } from '@/lib/review';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
 async function requireStaff(roles: Role[] = ['mentor', 'admin']) {
@@ -19,17 +19,39 @@ export async function reviewMilestone(form: FormData) {
   const me = await requireStaff();
   const id = Number(form.get('id'));
   const decision = String(form.get('decision'));
-  const comment = String(form.get('comment') || '').trim().slice(0, 1000);
+  const comment = String(form.get('comment') || '').trim().slice(0, 2500);
+  await applyDecision(me.id, id, decision, comment);
+  revalidatePath('/mentor');
+}
+
+/** Reviews page: approve every ticked “Ready to approve” submission, using the AI's feedback as the comment. */
+export async function approveSelected(form: FormData) {
+  const me = await requireStaff();
+  const ids = form.getAll('ids').map(Number).filter(Boolean).slice(0, 40);
+  const admin = createSupabaseAdmin();
+  const t0 = Date.now();
+  for (const id of ids) {
+    if (Date.now() - t0 > 45000) break; // stay inside the 60 s limit; the rest stay ticked for the next click
+    const { data: row } = await admin.from('progress').select('ai_review, ai_score').eq('id', id).single();
+    const ai = row?.ai_review as AiReview | null;
+    const comment = ai?.feedback ? studentComment(ai) : 'Approved. Well done!';
+    await applyDecision(me.id, id, 'approved', comment);
+  }
+  revalidatePath('/mentor');
+}
+
+async function applyDecision(reviewerId: string, id: number, decision: string, comment: string) {
   if (!['approved', 'changes_requested'].includes(decision)) return;
   if (decision === 'changes_requested' && !comment) return;
-
   const admin = createSupabaseAdmin();
+  // Only decide submissions that are still waiting, so a double click never sends two emails.
   const { data: row } = await admin
     .from('progress')
-    .update({ status: decision, mentor_comment: comment || null, reviewed_at: new Date().toISOString(), reviewed_by: me.id, reviewed_by_ai: false, human_requested: false })
+    .update({ status: decision, mentor_comment: comment || null, reviewed_at: new Date().toISOString(), reviewed_by: reviewerId, reviewed_by_ai: false, human_requested: false })
     .eq('id', id)
+    .eq('status', 'submitted')
     .select('user_id, project_id, milestone_index')
-    .single();
+    .maybeSingle();
 
   if (row) {
     const project = getProject(row.project_id);
@@ -59,7 +81,6 @@ export async function reviewMilestone(form: FormData) {
       }
     }
   }
-  revalidatePath('/mentor');
 }
 
 export async function resolveFlag(form: FormData) {

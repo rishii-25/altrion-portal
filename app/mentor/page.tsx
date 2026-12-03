@@ -1,4 +1,6 @@
-import { resolveFlag, reviewMilestone, runAiReviews } from '@/app/actions/staff';
+import { approveSelected, resolveFlag, reviewMilestone, runAiReviews } from '@/app/actions/staff';
+import CheckAll from '@/components/CheckAll';
+import { PASS, studentComment, type AiReview } from '@/lib/review';
 import Shell from '@/components/Shell';
 import { getProject, TRACKS, type TrackId } from '@/content/projects';
 import { summarize, type ProgressRow } from '@/lib/progress';
@@ -36,6 +38,18 @@ export default async function MentorPage() {
     .filter((r) => r.status === 'submitted')
     .sort((a, b) => Number(!!b.human_requested) - Number(!!a.human_requested) || a.submitted_at.localeCompare(b.submitted_at));
   const aiWaiting = pending.filter((r) => !r.ai_reviewed_at && !r.human_requested).length;
+  const pass = PASS();
+  const ai = (r: Row) => r.ai_review as AiReview | null;
+  const scored = (r: Row) => Boolean(r.ai_reviewed_at) && typeof r.ai_score === 'number' && !r.human_requested && !ai(r)?.concerns;
+  const missing = (r: Row) => Boolean(ai(r)?.checklist?.some((c) => c.status === 'missing'));
+  const ready = pending.filter((r) => scored(r) && (r.ai_score as number) >= pass && !missing(r));
+  const needsWork = pending.filter((r) => scored(r) && !ready.includes(r));
+  const flagged = pending.filter((r) => r.ai_reviewed_at && !ready.includes(r) && !needsWork.includes(r)).concat(pending.filter((r) => !r.ai_reviewed_at && r.human_requested));
+  const label = (r: Row) => {
+    const s = byId.get(r.user_id);
+    const project = getProject(r.project_id);
+    return { who: s?.full_name || s?.email || 'Student', project: project?.title ?? r.project_id, week: `Week ${r.milestone_index + 1}: ${project?.milestones[r.milestone_index]?.title ?? ''}` };
+  };
   const aiToday = rows.filter((r) => r.reviewed_by_ai && r.reviewed_at && Date.now() - new Date(r.reviewed_at).getTime() < 86400000).length;
 
   return (
@@ -44,23 +58,126 @@ export default async function MentorPage() {
         <div>
           <h1>Students</h1>
           <p className="muted" style={{ marginTop: 6 }}>
-            {students.length} students · {pending.length} waiting for a human · {aiToday} handled by the AI reviewer in the last 24 h · {flags.length} open flags
+            {students.length} students · {pending.length} submissions waiting · {aiToday} handled by the AI reviewer in the last 24 h · {flags.length} open flags
           </p>
         </div>
       </div>
 
       <div className="stack">
         <section className="stack">
-          <h2 style={{ fontSize: 20 }}>Waiting for your review</h2>
-          <p className="muted small">The AI reviewer approves clear passes and sends feedback on clear gaps by itself. Only unclear or flagged submissions, and students who asked for a mentor, appear here.</p>
+          <h2 style={{ fontSize: 20 }}>Reviews</h2>
+          <p className="muted small">
+            The AI reviewer scores every submission out of 100. <b>{pass} or more</b> with no missing task → ready for your one-click approval. <b>Below {pass}</b> → you see what’s missing and send the student the AI’s fix list (edit it if you like). Anything flagged goes to the bottom for a careful look.
+          </p>
+          <div className="rv-tiles">
+            <a href="#ready" className="rv-tile ok"><b>{ready.length}</b><span>Ready to approve ({pass}+)</span></a>
+            <a href="#needs-work" className="rv-tile warn"><b>{needsWork.length}</b><span>Needs work (below {pass})</span></a>
+            <a href="#flagged" className="rv-tile bad"><b>{flagged.length}</b><span>Flagged: check yourself</span></a>
+            <span className="rv-tile"><b>{aiWaiting}</b><span>Waiting for the AI</span></span>
+          </div>
           {aiWaiting > 0 && (
             <form action={runAiReviews} className="alert info" style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <span>{aiWaiting} submission{aiWaiting === 1 ? ' is' : 's are'} still waiting for the AI reviewer (Gemini was busy, or they just came in). They retry by themselves; you can also run them now.</span>
               <button className="btn btn-primary btn-sm" type="submit">Run AI reviews now</button>
             </form>
           )}
-          {pending.length === 0 && <p className="card muted">Nothing to review right now.</p>}
-          {pending.map((r) => {
+        </section>
+
+        <section id="ready" className="stack">
+          <h2 style={{ fontSize: 20 }}>Ready to approve <span className="badge ok">AI score {pass}+</span></h2>
+          {ready.length === 0 ? (
+            <p className="card muted">Nothing here right now.</p>
+          ) : (
+            <form id="ready-form" action={approveSelected} className="card rv-ready">
+              <div className="rv-ready-head">
+                <CheckAll form="ready-form" name="ids" />
+                <button className="btn btn-primary btn-sm" type="submit">Approve selected</button>
+              </div>
+              <ul className="rv-list">
+                {ready.map((r) => {
+                  const l = label(r);
+                  return (
+                    <li key={r.id}>
+                      <label className="rv-row">
+                        <input type="checkbox" name="ids" value={r.id} defaultChecked />
+                        <span className="rv-score ok">{r.ai_score}</span>
+                        <span className="rv-main">
+                          <b>{l.who}</b>
+                          <span>{l.project} · {l.week}</span>
+                          <span className="muted small">{ai(r)?.strengths?.[0] || ai(r)?.feedback?.slice(0, 140)}</span>
+                        </span>
+                      </label>
+                      <span className="rv-acts">
+                        <a className="small" href={r.evidence_url} target="_blank" rel="noreferrer">Open GitHub</a>
+                        <details className="rv-change">
+                          <summary className="small">Request changes instead</summary>
+                          <textarea className="textarea" form={`rc-${r.id}`} name="comment" rows={4} required defaultValue={ai(r) ? studentComment(ai(r) as AiReview) : ''} />
+                          <button className="btn btn-line btn-sm" form={`rc-${r.id}`} type="submit">Send: needs changes</button>
+                        </details>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="small muted">Approving sends each student the AI’s feedback as your comment and unlocks their next week (Week 4 unlocks the certificate). Up to 40 per click. Not sure about one? Untick it, open its GitHub, and use “Request changes instead” on that row.</p>
+            </form>
+          )}
+          {ready.map((r) => (
+            <form key={r.id} id={`rc-${r.id}`} action={reviewMilestone} hidden>
+              <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="decision" value="changes_requested" />
+            </form>
+          ))}
+        </section>
+
+        <section id="needs-work" className="stack">
+          <h2 style={{ fontSize: 20 }}>Needs work <span className="badge warn">AI score below {pass}</span></h2>
+          {needsWork.length === 0 && <p className="card muted">Nothing here right now.</p>}
+          {needsWork.map((r) => {
+            const l = label(r);
+            const a = ai(r);
+            return (
+              <div key={r.id} className="card">
+                <div className="ms-head">
+                  <div>
+                    <p className="muted small">{l.who} · {l.project}</p>
+                    <h3 style={{ fontSize: 18, marginTop: 2 }}>{l.week}</h3>
+                  </div>
+                  <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <span className="rv-score warn">{r.ai_score}</span>
+                    <span className="badge blue">Submitted {ago(r.submitted_at)}</span>
+                  </span>
+                </div>
+                {!!a?.checklist?.length && (
+                  <ul className="ai-check">
+                    {a.checklist.map((c, k) => (
+                      <li key={k}><span className={`badge ${c.status === 'done' ? 'ok' : c.status === 'partial' ? 'warn' : 'bad'}`}>{c.status}</span> {c.task} <span className="muted">{c.evidence}</span></li>
+                    ))}
+                  </ul>
+                )}
+                <p style={{ marginTop: 8 }}><a href={r.evidence_url} target="_blank" rel="noreferrer">{r.evidence_url}</a></p>
+                {r.note && <p className="small muted" style={{ marginTop: 4 }}>Student’s note: {r.note}</p>}
+                <form action={reviewMilestone} className="stack" style={{ marginTop: 12 }}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <label className="field" htmlFor={`c-${r.id}`}>
+                    Message to the student (the AI’s fix list; edit or add your own suggestions)
+                    <textarea className="textarea" id={`c-${r.id}`} name="comment" rows={6} defaultValue={a ? studentComment(a) : ''} />
+                  </label>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button className="btn btn-primary btn-sm" name="decision" value="changes_requested" type="submit">Send: needs changes</button>
+                    <button className="btn btn-line btn-sm" name="decision" value="approved" type="submit">Approve anyway</button>
+                  </div>
+                </form>
+              </div>
+            );
+          })}
+        </section>
+
+        <section id="flagged" className="stack">
+          <h2 style={{ fontSize: 20 }}>Flagged: check these yourself</h2>
+          <p className="muted small">Same GitHub link as another student, text that tried to instruct the AI, a student who asked for a mentor, or a submission the AI couldn’t read.</p>
+          {flagged.length === 0 && <p className="card muted">Nothing flagged.</p>}
+          {flagged.map((r) => {
             const s = byId.get(r.user_id);
             const project = getProject(r.project_id);
             const m = project?.milestones[r.milestone_index];
