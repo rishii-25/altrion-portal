@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getProject } from '@/content/projects';
 import { loadCohort, STANDING_LABEL } from '@/lib/cohort';
 import { escapeHtml as esc, notifyReminder, sendDigest } from '@/lib/mail';
-import { reviewProgress } from '@/lib/review';
+import { runReviewBacklog } from '@/lib/review';
 import { cohortStart, cohortWeek, daysUntilDue, dueDate, fmtDate } from '@/lib/schedule';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
@@ -85,16 +85,8 @@ export async function GET(request: NextRequest) {
     reminded++;
   }
 
-  // ---- 3. Catch up on AI reviews that didn't run
-  const backlog = rows
-    .filter((r) => r.status === 'submitted' && !r.human_requested && !(r as { ai_reviewed_at?: string | null }).ai_reviewed_at && Date.now() - new Date(r.submitted_at).getTime() > 10 * 60000)
-    .slice(0, 6);
-  let reviewed = 0;
-  for (const r of backlog) {
-    if (Date.now() - t0 > 45000) break;
-    await reviewProgress(r.id);
-    reviewed++;
-  }
+  // ---- 3. Catch up on AI reviews that didn't run or need a retry
+  const reviewed = await runReviewBacklog(Math.max(0, 45000 - (Date.now() - t0)), 6);
 
   // ---- 4. Daily digest to reviewers
   if ((process.env.DIGEST || 'on').toLowerCase() !== 'off') {

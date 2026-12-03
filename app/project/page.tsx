@@ -4,6 +4,7 @@ import SubmitForm from '@/components/SubmitForm';
 import { requestHumanReview } from '@/app/actions/student';
 import SplitView from '@/components/SplitView';
 import TutorChat from '@/components/TutorChat';
+import { FREE_MESSAGES, hasWorkingKey } from '@/lib/own-key';
 import WeekFlow, { SubmitHelp } from '@/components/WeekFlow';
 import Link from 'next/link';
 import { getProject, TRACKS } from '@/content/projects';
@@ -23,13 +24,14 @@ export default async function ProjectPage() {
     loadProgress(profile.id, project.id),
     admin.from('chat_messages').select('role, content').eq('user_id', profile.id).eq('project_id', project.id).order('id', { ascending: false }).limit(20),
   ]);
+  const needsKey = FREE_MESSAGES() === 0 && !(await hasWorkingKey(profile.id));
   const history = ((chatRes.data ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse();
   const rowFor = (i: number) => progress.rows.find((r) => r.milestone_index === i);
   const idx = Math.min(progress.current, 3);
 
   return (
     <Shell profile={profile} active="/project" split>
-      <SplitView tutor={<TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} />}>
+      <SplitView tutor={<TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} needsKey={needsKey} />}>
         <div className="stack">
           <section className="card">
             <p className="muted small">{TRACKS[project.track].name} track · {project.level}</p>

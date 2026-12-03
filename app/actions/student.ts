@@ -22,7 +22,7 @@ export async function chooseProject(form: FormData) {
     .eq('id', profile.id);
   await admin.from('nudges').insert({
     user_id: profile.id,
-    message: `Welcome to ${project.title}! Start with Week 1 on the Project page, and ask the tutor whenever you're stuck.`,
+    message: `Welcome to ${project.title}! First, connect your free Gemini key (tutor panel or Settings, 2 minutes) so the AI tutor can help you. Then start Week 1 on the Project page.`,
   });
   redirect('/dashboard');
 }

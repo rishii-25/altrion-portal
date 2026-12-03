@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PROTECTED = ['/dashboard', '/onboarding', '/project', '/mentor', '/admin', '/certificate', '/guide', '/progress'];
+const PROTECTED = ['/dashboard', '/onboarding', '/project', '/mentor', '/admin', '/certificate', '/guide', '/progress', '/settings'];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });

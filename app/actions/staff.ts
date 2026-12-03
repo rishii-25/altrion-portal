@@ -5,6 +5,7 @@ import { getProject } from '@/content/projects';
 import { getProfile, type Role } from '@/lib/session';
 import { announceUnlock } from '@/lib/certificates';
 import { notifyReview } from '@/lib/mail';
+import { runReviewBacklog } from '@/lib/review';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
 async function requireStaff(roles: Role[] = ['mentor', 'admin']) {
@@ -162,4 +163,11 @@ export async function resetProject(form: FormData) {
   const admin = createSupabaseAdmin();
   await admin.from('profiles').update({ project_id: null, project_started_at: null }).eq('id', id);
   revalidatePath('/admin');
+}
+
+/** Reviews page button: runs the AI on submissions still waiting for it (a few per click). */
+export async function runAiReviews() {
+  await requireStaff();
+  await runReviewBacklog(45000, 4);
+  revalidatePath('/mentor');
 }

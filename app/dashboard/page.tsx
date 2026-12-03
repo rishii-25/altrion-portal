@@ -5,6 +5,7 @@ import Ring from '@/components/Ring';
 import Shell from '@/components/Shell';
 import SplitView from '@/components/SplitView';
 import TutorChat from '@/components/TutorChat';
+import { FREE_MESSAGES, hasWorkingKey } from '@/lib/own-key';
 import WeekFlow from '@/components/WeekFlow';
 import { cohortWeek, daysUntilDue, dueDate, fmtDate } from '@/lib/schedule';
 import { getProject, TRACKS } from '@/content/projects';
@@ -31,12 +32,13 @@ export default async function Dashboard() {
   const idx = Math.min(progress.current, 3);
   const m = project.milestones[idx];
   const nudges = nudgesRes.data ?? [];
+  const needsKey = FREE_MESSAGES() === 0 && !(await hasWorkingKey(profile.id));
   const history = ((chatRes.data ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse();
   const allSubmitted = progress.current >= 4;
 
   return (
     <Shell profile={profile} active="/dashboard" split>
-      <SplitView tutor={<TutorChat name={name} milestoneTitle={m.title} initial={history} />}>
+      <SplitView tutor={<TutorChat name={name} milestoneTitle={m.title} initial={history} needsKey={needsKey} />}>
         <div className="stack">
           <section className="card hero-card">
             <Ring done={progress.approved} />

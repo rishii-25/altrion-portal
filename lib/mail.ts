@@ -1,6 +1,7 @@
 // Email notifications through Gmail (altrionhq@gmail.com) using an app password.
 // Server-only. If GMAIL_USER / GMAIL_APP_PASSWORD are not set, emails are skipped silently.
 import nodemailer from 'nodemailer';
+import { createSupabaseAdmin } from './supabase/server';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://altrion-portal.vercel.app';
 
@@ -28,10 +29,30 @@ function layout(title: string, body: string, cta?: { label: string; href: string
 </div>`;
 }
 
-async function send(to: string | string[], subject: string, html: string) {
+// Gmail allows about 500 emails a day. Reminders stop first, so review and certificate emails still go out.
+const MAIL_LIMIT = () => Number(process.env.MAIL_DAILY_LIMIT || 450);
+const LOW_LIMIT = () => Number(process.env.MAIL_REMINDER_LIMIT || 300);
+
+/** Counts emails sent today (India time). Returns null if counting isn't available, so mail still goes out. */
+async function countEmail(n: number): Promise<number | null> {
+  try {
+    const day = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    const { data, error } = await createSupabaseAdmin().rpc('bump_email', { p_day: day, p_n: n });
+    return error ? null : Number(data);
+  } catch {
+    return null;
+  }
+}
+
+async function send(to: string | string[], subject: string, html: string, priority: 'normal' | 'low' = 'normal') {
   const tr = transport();
   const list = (Array.isArray(to) ? to : [to]).map((s) => s.trim()).filter(Boolean);
   if (!tr || !list.length) return;
+  const total = await countEmail(list.length);
+  if (total !== null && total > (priority === 'low' ? LOW_LIMIT() : MAIL_LIMIT())) {
+    console.warn(`email skipped (daily limit): ${subject}`);
+    return;
+  }
   try {
     await tr.t.sendMail({ from: `Altrion <${tr.user}>`, to: list.join(', '), subject, html });
   } catch (e) {
@@ -92,7 +113,7 @@ export async function notifyReview(opts: {
 
 export async function notifyReminder(opts: { to: string; studentName: string; subject: string; title: string; lines: string[] }) {
   const body = opts.lines.map((l) => `<p style="margin:0 0 8px">${l}</p>`).join('');
-  await send(opts.to, opts.subject, layout(opts.title, `<p style="margin:0 0 8px">Hi ${esc(opts.studentName)},</p>${body}`, { label: 'Open my project', href: `${SITE}/project` }));
+  await send(opts.to, opts.subject, layout(opts.title, `<p style="margin:0 0 8px">Hi ${esc(opts.studentName)},</p>${body}`, { label: 'Open my project', href: `${SITE}/project` }), 'low');
 }
 
 export async function sendDigest(subject: string, html: string) {

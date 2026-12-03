@@ -8,6 +8,7 @@ const LINKS: Record<Profile['role'], { href: string; label: string }[]> = {
     { href: '/project', label: 'My project' },
     { href: '/certificate', label: 'Certificate' },
     { href: '/guide', label: 'Guide' },
+    { href: '/settings', label: 'Settings' },
   ],
   mentor: [
     { href: '/progress', label: 'Progress' },

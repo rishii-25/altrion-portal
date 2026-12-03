@@ -25,6 +25,8 @@ const PASS = () => Number(process.env.AUTO_APPROVE_SCORE || 70);
 const INJECTION = /(ignore (all|any|the)? ?(previous|above) instructions|you are (now )?an? ai|approve (this|me|my)|give (me )?(full|100) (marks|score)|system prompt)/i;
 
 const ICON = { done: '✅', partial: '⚠️', missing: '❌' } as const;
+/** Temporary failures (Gemini busy, GitHub down) are retried this many times before a mentor takes over. */
+const MAX_TRIES = 4;
 
 function studentComment(r: AiReview): string {
   const lines = [`AI review · score ${r.score}/100`, '', r.feedback.trim()];
@@ -54,14 +56,21 @@ export async function reviewProgress(progressId: number): Promise<ReviewOutcome>
   const now = new Date().toISOString();
 
   const save = (fields: Record<string, unknown>) => admin.from('progress').update({ ai_reviewed_at: now, ...fields }).eq('id', row.id);
+  const tries = Number((row.ai_review as { retries?: number } | null)?.retries || 0) + 1;
+  /** Something temporary failed: leave it queued for another try, or hand it to a mentor after MAX_TRIES. */
+  const later = async (concern: string): Promise<ReviewOutcome> => {
+    const giveUp = tries >= MAX_TRIES;
+    await admin
+      .from('progress')
+      .update({ ai_verdict: 'unsure', ai_review: { concerns: giveUp ? `${concern} Tried ${tries} times; please review manually.` : `${concern} It will retry automatically.`, retries: tries }, ...(giveUp ? { ai_reviewed_at: now } : {}) })
+      .eq('id', row.id);
+    return { outcome: 'needs_human', message: giveUp ? 'A mentor will review this one.' : 'The AI reviewer is busy right now. It will check your work again shortly, or a mentor will review it.' };
+  };
 
   // 1. Can we open the link at all?
   const snap = await fetchSnapshot(row.evidence_url);
   if (!snap.ok) {
-    if (snap.reason === 'error') {
-      await save({ ai_verdict: 'unsure', ai_review: { concerns: `GitHub could not be read: ${snap.message}` } });
-      return { outcome: 'needs_human', message: 'GitHub could not be read right now; a mentor will review it.' };
-    }
+    if (snap.reason === 'error') return later(`GitHub could not be read: ${snap.message}.`);
     const comment = `We couldn't open your GitHub link: ${snap.message}\n\nCheck that the repository is Public, the link points to this week's folder, and the files are committed. Then resubmit.`;
     if (MODE() === 'auto') {
       await save({ status: 'changes_requested', mentor_comment: comment, reviewed_at: now, reviewed_by_ai: true, ai_verdict: 'changes', ai_score: 0 });
@@ -121,8 +130,7 @@ ${filesText}`;
     ai.concerns = [String(ai.concerns || ''), dupNote, injected ? 'Text in the submission looked like an attempt to instruct the AI reviewer.' : ''].filter(Boolean).join(' ');
   } catch (e) {
     console.error('AI review failed', e);
-    await save({ ai_verdict: 'unsure', ai_review: { concerns: 'The AI reviewer failed; please review manually.' } });
-    return { outcome: 'needs_human', message: 'The AI reviewer had a problem; a mentor will review it.' };
+    return later('The AI reviewer could not run (Gemini busy or at its limit).');
   }
 
   const record = { ai_verdict: ai.verdict, ai_score: ai.score, ai_review: ai };
@@ -180,4 +188,31 @@ async function tell(
       nextTitle: row.milestone_index < 3 ? project.milestones[row.milestone_index + 1].title : null,
     });
   }
+}
+
+/**
+ * Reviews submissions that are still waiting for the AI (new ones, or ones that failed and are due a retry).
+ * Runs from the daily job, after each new submission, and from the mentor's "Run AI reviews" button.
+ */
+export async function runReviewBacklog(budgetMs: number, max: number, skipId?: number): Promise<number> {
+  if (MODE() === 'off') return 0;
+  const t0 = Date.now();
+  const admin = createSupabaseAdmin();
+  const { data } = await admin
+    .from('progress')
+    .select('id, submitted_at')
+    .eq('status', 'submitted')
+    .eq('human_requested', false)
+    .is('ai_reviewed_at', null)
+    .lt('submitted_at', new Date(Date.now() - 3 * 60000).toISOString())
+    .order('submitted_at', { ascending: true })
+    .limit(max + 1);
+  let done = 0;
+  for (const r of data ?? []) {
+    if (r.id === skipId) continue;
+    if (done >= max || Date.now() - t0 > budgetMs) break;
+    await reviewProgress(r.id);
+    done++;
+  }
+  return done;
 }

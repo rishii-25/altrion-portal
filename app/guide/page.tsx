@@ -14,6 +14,7 @@ const SECTIONS = [
   { id: 'no-board', title: 'No board? Stand-in parts' },
   { id: 'ros2', title: 'Get ROS 2 running (Robotics track)' },
   { id: 'spice', title: 'LTspice circuit simulation (EV track)' },
+  { id: 'tutor-key', title: 'Connect the AI tutor (Gemini key)' },
   { id: 'tutor', title: 'Get the most from the AI tutor' },
 ];
 
@@ -252,6 +253,27 @@ ros2 topic list                          # see what is being published`}</Code>
         </section>
 
         {/* ---------------- Tutor ---------------- */}
+        <section id="tutor-key" className="card guide-sec">
+          <h2>Connect the AI tutor (Gemini key)</h2>
+          <p className="muted">The tutor runs on your own free Google Gemini key. You do this once; it takes about 2 minutes and needs no card.</p>
+          <ol className="steps-list">
+            <li>
+              Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a> on a laptop or phone and sign in with your Google account. Accept the terms if it asks.
+            </li>
+            <li>Click <b>Create API key</b>. If it asks for a project, pick the default one or click to create a new one.</li>
+            <li>Your key appears (it usually starts with <code>AIza</code>). Click the copy button next to it.</li>
+            <li>In the portal, open your project: the tutor panel shows a box saying “Your Gemini API key”. Paste the key there and click <b>Connect key</b>. (You can also do it in <Link href="/settings#tutor-key">Settings</Link>.)</li>
+            <li>When it says <b>Connected</b>, ask your first question.</li>
+          </ol>
+          <ul className="steps-list">
+            <li><b>“Google says this key isn’t valid”:</b> you copied part of it. Use the copy button and paste again.</li>
+            <li><b>“Free limit reached”:</b> Google’s free limit resets daily. Put more into each message instead of many short ones.</li>
+            <li><b>Keep it private.</b> Never post your key in WhatsApp groups or on GitHub. If it leaks, delete it in AI Studio, create a new one and paste the new one here.</li>
+            <li><b>Never turn on billing</b> in that Google project, so it can’t cost you anything.</li>
+            <li>Google may use free-tier chats to improve its products, so don’t paste personal details. Google’s terms ask that you’re 18 or older.</li>
+          </ul>
+        </section>
+
         <section id="tutor" className="card guide-sec">
           <h2>Get the most from the AI tutor</h2>
           <ul className="steps-list">
@@ -259,7 +281,7 @@ ros2 topic list                          # see what is being published`}</Code>
             <li><b>Say what you tried:</b> “I tried X and got Y; I expected Z.”</li>
             <li><b>Ask for examples:</b> “Explain non-blocking assignments with a tiny example.”</li>
             <li><b>Ask for a plan:</b> “What are the steps to finish this week’s tasks?”</li>
-            <li>Messages are limited per day, so put everything in one message instead of many short ones.</li>
+            <li>The tutor runs on <a href="#tutor-key">your own free Gemini key</a>, which has a daily limit, so put everything in one message instead of many short ones.</li>
             <li>The tutor won’t write the whole project for you. It gives examples, fixes and skeletons so you can build it and explain it in interviews.</li>
           </ul>
           <p style={{ marginTop: 12 }}><Link className="btn btn-primary" href="/project">Back to my project</Link></p>

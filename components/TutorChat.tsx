@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import KeyForm from './KeyForm';
 import { Mark } from './Logo';
 import Markdown from './Markdown';
 import { useSplit } from './SplitView';
@@ -12,11 +13,15 @@ export default function TutorChat({
   name,
   milestoneTitle,
   initial,
+  needsKey = false,
 }: {
   name: string;
   milestoneTitle: string;
   initial: Msg[];
+  /** True when the student must connect their own Gemini key before chatting. */
+  needsKey?: boolean;
 }) {
+  const [locked, setLocked] = useState(needsKey);
   const [messages, setMessages] = useState<Msg[]>(
     initial.length
       ? initial
@@ -26,6 +31,9 @@ export default function TutorChat({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [ownKey, setOwnKey] = useState(false);
+  const [needKey, setNeedKey] = useState(false);
+  const [notice, setNotice] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [flash, setFlash] = useState(false);
@@ -59,6 +67,8 @@ export default function TutorChat({
     const message = content.trim();
     if (!message || busy) return;
     setError('');
+    setNeedKey(false);
+    setNotice('');
     setBusy(true);
     setMessages((m) => [...m, { role: 'user', content: message }]);
     setText('');
@@ -71,12 +81,16 @@ export default function TutorChat({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || 'Something went wrong. Try again.');
+        setNeedKey(Boolean(data.needKey));
+        if (data.needKey && !(typeof data.remaining === 'number' && data.remaining > 0)) setLocked(true);
         if (typeof data.remaining === 'number') setRemaining(data.remaining);
         setMessages((m) => m.slice(0, -1));
         setText(message);
       } else {
         setMessages((m) => [...m, { role: 'assistant', content: data.reply }]);
-        if (typeof data.remaining === 'number') setRemaining(data.remaining);
+        setRemaining(typeof data.remaining === 'number' ? data.remaining : null);
+        setOwnKey(Boolean(data.ownKey));
+        setNotice(data.notice || '');
       }
     } catch {
       setError('No connection. Check your internet and try again.');
@@ -94,7 +108,8 @@ export default function TutorChat({
         <div style={{ flex: 1 }}>
           <strong>Altrion tutor</strong>
           <small>
-            {milestoneTitle} · hints, not answers{remaining !== null ? ` · ${remaining} left today` : ''}
+            {milestoneTitle} · hints, not answers
+            {ownKey ? ' · using your Gemini key' : remaining !== null ? ` · ${remaining} free left today` : ''}
           </small>
         </div>
         {split && (
@@ -121,7 +136,53 @@ export default function TutorChat({
         ))}
         {busy && <p className="msg assistant thinking"><span /><span /><span /><em>Thinking</em></p>}
       </div>
-      {error && <p className="alert bad" role="alert" style={{ margin: '8px 12px 0' }}>{error}</p>}
+      {locked ? (
+        <div className="tutor-gate">
+          <p className="tutor-gate-title">{error && needKey ? error : 'Connect your free Gemini key to start chatting'}</p>
+          <ol className="tutor-gate-steps">
+            <li>
+              Open{' '}
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
+                aistudio.google.com/apikey
+              </a>{' '}
+              and sign in with Google.
+            </li>
+            <li>
+              Click <b>Create API key</b> and copy it.
+            </li>
+            <li>Paste it below. Free, no card needed.</li>
+          </ol>
+          <KeyForm
+            replace={false}
+            label="Your Gemini API key"
+            onConnected={() => {
+              setLocked(false);
+              setError('');
+              setNeedKey(false);
+            }}
+          />
+          <p className="small muted">
+            Stored encrypted, used only for your chats. <a href="/guide#tutor-key">Step-by-step guide with tips</a>
+          </p>
+        </div>
+      ) : (
+        <>
+      {error && (
+        <p className="alert bad" role="alert" style={{ margin: '8px 12px 0' }}>
+          {error}
+          {needKey && (
+            <>
+              {' '}
+              <a href="/settings#tutor-key" className="tutor-key-link">Connect my free key</a>
+            </>
+          )}
+        </p>
+      )}
+      {notice && (
+        <p className="alert info" role="status" style={{ margin: '8px 12px 0' }}>
+          {notice} <a href="/settings#tutor-key" className="tutor-key-link">Open Settings</a>
+        </p>
+      )}
       <div className="chips" style={{ paddingTop: 10 }}>
         {QUICK.map((q) => (
           <button key={q} className="chip" type="button" disabled={busy} onClick={() => send(q)}>{q}</button>
@@ -152,6 +213,8 @@ export default function TutorChat({
         />
         <button className="btn btn-primary" type="submit" disabled={busy || !text.trim()}>Send</button>
       </form>
+        </>
+      )}
     </aside>
   );
 }

@@ -1,4 +1,4 @@
-import { resolveFlag, reviewMilestone } from '@/app/actions/staff';
+import { resolveFlag, reviewMilestone, runAiReviews } from '@/app/actions/staff';
 import Shell from '@/components/Shell';
 import { getProject, TRACKS, type TrackId } from '@/content/projects';
 import { summarize, type ProgressRow } from '@/lib/progress';
@@ -14,6 +14,9 @@ function ago(iso: string | null): string {
   if (days === 1) return 'yesterday';
   return `${days} days ago`;
 }
+
+// The "Run AI reviews" button can take up to a minute.
+export const maxDuration = 60;
 
 export default async function MentorPage() {
   const me = await requireProfile(['mentor', 'admin']);
@@ -32,6 +35,7 @@ export default async function MentorPage() {
   const pending = rows
     .filter((r) => r.status === 'submitted')
     .sort((a, b) => Number(!!b.human_requested) - Number(!!a.human_requested) || a.submitted_at.localeCompare(b.submitted_at));
+  const aiWaiting = pending.filter((r) => !r.ai_reviewed_at && !r.human_requested).length;
   const aiToday = rows.filter((r) => r.reviewed_by_ai && r.reviewed_at && Date.now() - new Date(r.reviewed_at).getTime() < 86400000).length;
 
   return (
@@ -49,6 +53,12 @@ export default async function MentorPage() {
         <section className="stack">
           <h2 style={{ fontSize: 20 }}>Waiting for your review</h2>
           <p className="muted small">The AI reviewer approves clear passes and sends feedback on clear gaps by itself. Only unclear or flagged submissions, and students who asked for a mentor, appear here.</p>
+          {aiWaiting > 0 && (
+            <form action={runAiReviews} className="alert info" style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+              <span>{aiWaiting} submission{aiWaiting === 1 ? ' is' : 's are'} still waiting for the AI reviewer (Gemini was busy, or they just came in). They retry by themselves; you can also run them now.</span>
+              <button className="btn btn-primary btn-sm" type="submit">Run AI reviews now</button>
+            </form>
+          )}
           {pending.length === 0 && <p className="card muted">Nothing to review right now.</p>}
           {pending.map((r) => {
             const s = byId.get(r.user_id);
