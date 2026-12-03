@@ -4,14 +4,14 @@ import nodemailer from 'nodemailer';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://altrion-portal.vercel.app';
 
+let cached: { user: string; t: ReturnType<typeof nodemailer.createTransport> } | null = null;
 function transport() {
   const user = process.env.GMAIL_USER?.trim();
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
   if (!user || !pass) return null;
-  return {
-    user,
-    t: nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } }),
-  };
+  // Pooled connection so reminder batches send quickly.
+  if (!cached) cached = { user, t: nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, pool: true, maxConnections: 3, auth: { user, pass } }) };
+  return cached;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -41,7 +41,7 @@ async function send(to: string | string[], subject: string, html: string) {
 }
 
 /** Who reviews submissions: NOTIFY_EMAILS (comma-separated), else ADMIN_EMAIL. */
-function reviewers(): string[] {
+export function reviewers(): string[] {
   const raw = process.env.NOTIFY_EMAILS || process.env.ADMIN_EMAIL || '';
   return raw.split(',').map((s) => s.trim()).filter(Boolean);
 }
@@ -89,3 +89,14 @@ export async function notifyReview(opts: {
        <p style="margin:0">Update your GitHub repo, then resubmit the milestone in the portal.</p>`;
   await send(to, `Altrion: ${title}`, layout(title, body, { label: 'Open the portal', href: `${SITE}/project` }));
 }
+
+export async function notifyReminder(opts: { to: string; studentName: string; subject: string; title: string; lines: string[] }) {
+  const body = opts.lines.map((l) => `<p style="margin:0 0 8px">${l}</p>`).join('');
+  await send(opts.to, opts.subject, layout(opts.title, `<p style="margin:0 0 8px">Hi ${esc(opts.studentName)},</p>${body}`, { label: 'Open my project', href: `${SITE}/project` }));
+}
+
+export async function sendDigest(subject: string, html: string) {
+  await send(reviewers(), subject, layout(subject, html, { label: 'Open the progress dashboard', href: `${SITE}/progress` }));
+}
+
+export { esc as escapeHtml };

@@ -24,7 +24,7 @@ export async function reviewMilestone(form: FormData) {
   const admin = createSupabaseAdmin();
   const { data: row } = await admin
     .from('progress')
-    .update({ status: decision, mentor_comment: comment || null, reviewed_at: new Date().toISOString(), reviewed_by: me.id })
+    .update({ status: decision, mentor_comment: comment || null, reviewed_at: new Date().toISOString(), reviewed_by: me.id, reviewed_by_ai: false, human_requested: false })
     .eq('id', id)
     .select('user_id, project_id, milestone_index')
     .single();

@@ -1,0 +1,125 @@
+// Reads what a student submitted on GitHub so the AI reviewer can check it.
+// Public repositories only. Set GITHUB_TOKEN (a token with no extra permissions) to raise the API limit.
+
+export type RepoFile = { path: string; content: string; truncated: boolean };
+export type Snapshot =
+  | { ok: true; repo: string; ref: string; scope: string; files: RepoFile[]; otherFiles: string[]; totalFiles: number }
+  | { ok: false; reason: 'bad_link' | 'not_found' | 'empty' | 'error'; message: string };
+
+const TEXT_EXT = /\.(v|sv|vh|svh|py|ipynb|ino|c|h|cpp|hpp|cc|md|txt|json|ya?ml|xml|launch|urdf|xacro|sdf|world|asc|cir|sp|net|m|js|ts|tsx|html|css|sh|cfg|ini|toml|cmake|mk|ld|s|asm|hex|csv|dbc)$/i;
+const SKIP_DIR = /(^|\/)(node_modules|\.git|__pycache__|\.ipynb_checkpoints|venv|\.venv|build|install|log|dist|\.pio)\//i;
+const PRIORITY = [/readme/i, /\.(v|sv|py|ipynb|ino|c|cpp|h|asm|asc|launch|urdf)$/i, /\.(md|txt|ya?ml|json|xml|cir|sp|m)$/i];
+const MAX_FILES = 25;
+const PER_FILE = 9000;
+const TOTAL = 80000;
+
+function headers(): HeadersInit {
+  const h: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'altrion-portal' };
+  const t = process.env.GITHUB_TOKEN?.trim();
+  if (t) h.Authorization = `Bearer ${t}`;
+  return h;
+}
+
+export function parseGitHubUrl(url: string): { owner: string; repo: string; ref?: string; path: string; kind: 'repo' | 'tree' | 'blob' | 'commit' } | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.hostname !== 'github.com') return null;
+  const parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  if (parts.length < 2) return null;
+  const [owner, rawRepo, kind, ...rest] = parts;
+  const repo = rawRepo.replace(/\.git$/, '');
+  if (!kind) return { owner, repo, path: '', kind: 'repo' };
+  if ((kind === 'tree' || kind === 'blob') && rest.length) return { owner, repo, ref: rest[0], path: rest.slice(1).join('/'), kind };
+  if (kind === 'commit' && rest.length) return { owner, repo, ref: rest[0], path: '', kind: 'commit' };
+  return { owner, repo, path: '', kind: 'repo' };
+}
+
+function notebookToText(raw: string): string {
+  try {
+    const nb = JSON.parse(raw);
+    const cells: string[] = [];
+    for (const c of nb.cells ?? []) {
+      const src = Array.isArray(c.source) ? c.source.join('') : String(c.source ?? '');
+      if (c.cell_type === 'markdown') cells.push(`# [markdown]\n${src}`);
+      else {
+        let out = '';
+        for (const o of c.outputs ?? []) {
+          const t = o.text ?? o.data?.['text/plain'];
+          if (t) out += (Array.isArray(t) ? t.join('') : String(t)).slice(0, 400) + '\n';
+          if (o.data?.['image/png']) out += '[plot/image output]\n';
+          if (o.output_type === 'error') out += `[error] ${o.ename}: ${o.evalue}\n`;
+        }
+        cells.push(`# [code]\n${src}${out ? `\n# [output]\n${out}` : ''}`);
+      }
+    }
+    return cells.join('\n\n');
+  } catch {
+    return raw;
+  }
+}
+
+async function getJson(url: string) {
+  const res = await fetch(url, { headers: headers(), cache: 'no-store' });
+  return { status: res.status, data: res.ok ? await res.json() : null };
+}
+
+export async function fetchSnapshot(url: string): Promise<Snapshot> {
+  const p = parseGitHubUrl(url);
+  if (!p) return { ok: false, reason: 'bad_link', message: 'The link is not a GitHub repository link.' };
+  const base = `https://api.github.com/repos/${p.owner}/${p.repo}`;
+  try {
+    let ref = p.ref;
+    if (!ref) {
+      const r = await getJson(base);
+      if (r.status === 404) return { ok: false, reason: 'not_found', message: 'The repository was not found. Check the link and make sure the repository is Public.' };
+      if (!r.data) return { ok: false, reason: 'error', message: `GitHub returned ${r.status}.` };
+      ref = r.data.default_branch as string;
+    }
+    const t = await getJson(`${base}/git/trees/${encodeURIComponent(ref)}?recursive=1`);
+    if (t.status === 404 || t.status === 409) return { ok: false, reason: t.status === 409 ? 'empty' : 'not_found', message: t.status === 409 ? 'The repository is empty.' : 'The branch, folder or repository was not found, or the repository is private.' };
+    if (!t.data) return { ok: false, reason: 'error', message: `GitHub returned ${t.status}.` };
+
+    const all: { path: string; type: string; size?: number }[] = t.data.tree ?? [];
+    let scope = p.path;
+    // A file link: look at its folder.
+    if (p.kind === 'blob' && scope.includes('/')) scope = scope.slice(0, scope.lastIndexOf('/'));
+    else if (p.kind === 'blob') scope = '';
+    const inScope = all.filter((f) => f.type === 'blob' && (!scope || f.path === scope || f.path.startsWith(scope + '/')) && !SKIP_DIR.test(f.path + '/'));
+    if (!inScope.length) return { ok: false, reason: 'empty', message: scope ? `The folder "${scope}" was not found or has no files.` : 'The repository has no files.' };
+    // Always include the repository README for context.
+    const rootReadme = all.find((f) => f.type === 'blob' && /^readme(\.md|\.txt)?$/i.test(f.path));
+    if (rootReadme && !inScope.includes(rootReadme)) inScope.unshift(rootReadme);
+
+    const text = inScope.filter((f) => TEXT_EXT.test(f.path) || /readme/i.test(f.path));
+    const rank = (path: string) => {
+      if (p.kind === 'blob' && path === p.path) return -1;
+      const i = PRIORITY.findIndex((re) => re.test(path));
+      return i < 0 ? 9 : i;
+    };
+    text.sort((a, b) => rank(a.path) - rank(b.path) || (a.size ?? 0) - (b.size ?? 0));
+
+    const files: RepoFile[] = [];
+    let total = 0;
+    for (const f of text.slice(0, MAX_FILES)) {
+      if (total >= TOTAL) break;
+      const res = await fetch(`https://raw.githubusercontent.com/${p.owner}/${p.repo}/${encodeURIComponent(ref)}/${f.path.split('/').map(encodeURIComponent).join('/')}`, { cache: 'no-store' });
+      if (!res.ok) continue;
+      let content = await res.text();
+      if (/\.ipynb$/i.test(f.path)) content = notebookToText(content);
+      const limit = /\.(csv|hex|json)$/i.test(f.path) ? 1500 : PER_FILE;
+      const truncated = content.length > limit || total + content.length > TOTAL;
+      content = content.slice(0, Math.min(limit, TOTAL - total));
+      total += content.length;
+      files.push({ path: f.path, content, truncated });
+    }
+    const included = new Set(files.map((f) => f.path));
+    const otherFiles = inScope.filter((f) => !included.has(f.path)).map((f) => f.path).slice(0, 80);
+    return { ok: true, repo: `${p.owner}/${p.repo}`, ref, scope: scope || '(whole repository)', files, otherFiles, totalFiles: inScope.length };
+  } catch (e) {
+    return { ok: false, reason: 'error', message: e instanceof Error ? e.message : 'Could not reach GitHub.' };
+  }
+}

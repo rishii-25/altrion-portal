@@ -26,7 +26,7 @@ export async function chooseProject(form: FormData) {
   redirect('/dashboard');
 }
 
-export type SubmitState = { ok?: string; error?: string };
+export type SubmitState = { ok?: string; error?: string; review?: boolean };
 
 export async function submitMilestone(_prev: SubmitState, form: FormData): Promise<SubmitState> {
   const profile = await getProfile();
@@ -66,13 +66,20 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
       submitted_at: new Date().toISOString(),
       reviewed_at: null,
       reviewed_by: null,
+      ai_verdict: null,
+      ai_score: null,
+      ai_review: null,
+      ai_reviewed_at: null,
+      reviewed_by_ai: false,
+      human_requested: false,
     },
     { onConflict: 'user_id,project_id,milestone_index' }
   );
   if (error) return { error: 'Could not save your submission. Try again.' };
   await admin.from('profiles').update({ last_active_at: new Date().toISOString() }).eq('id', profile.id);
   await admin.from('flags').update({ resolved: true }).eq('user_id', profile.id).eq('milestone_index', index).eq('resolved', false);
-  await notifySubmission({
+  // Per-submission emails to reviewers are off by default (the daily digest covers them). Set NOTIFY_EACH=on to enable.
+  if ((process.env.NOTIFY_EACH || '').toLowerCase() === 'on') await notifySubmission({
     studentName: profile.full_name || firstName(profile),
     studentEmail: profile.email,
     projectTitle: project.title,
@@ -83,7 +90,25 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
   });
   revalidatePath('/project');
   revalidatePath('/dashboard');
-  return { ok: `Submitted Week ${index + 1}. Your mentor will check your GitHub and review it. You'll get an email, and the next week unlocks once it's approved.` };
+  return { ok: `Submitted Week ${index + 1}.`, review: true };
+}
+
+/** After an AI review asked for changes, the student can send it to a human mentor instead. */
+export async function requestHumanReview(form: FormData) {
+  const profile = await getProfile();
+  if (!profile || profile.role !== 'student') return;
+  const index = Number(form.get('milestone_index'));
+  const admin = createSupabaseAdmin();
+  await admin
+    .from('progress')
+    .update({ status: 'submitted', human_requested: true, reviewed_at: null })
+    .eq('user_id', profile.id)
+    .eq('project_id', profile.project_id)
+    .eq('milestone_index', index)
+    .eq('status', 'changes_requested')
+    .eq('reviewed_by_ai', true);
+  revalidatePath('/project');
+  revalidatePath('/dashboard');
 }
 
 export async function dismissNudge(form: FormData) {

@@ -1,62 +1,142 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getProject } from '@/content/projects';
-import { summarize, type ProgressRow } from '@/lib/progress';
+import { loadCohort, STANDING_LABEL } from '@/lib/cohort';
+import { escapeHtml as esc, notifyReminder, sendDigest } from '@/lib/mail';
+import { reviewProgress } from '@/lib/review';
+import { cohortStart, cohortWeek, daysUntilDue, dueDate, fmtDate } from '@/lib/schedule';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const INACTIVE_DAYS = 3;
 
 /**
- * Daily monitor, run by Vercel Cron (see vercel.json).
- * Students inactive for 3+ days get a dashboard nudge and their mentor gets a flag.
+ * Daily job (Vercel Cron, 09:00 India time; see vercel.json):
+ * 1. Inactive students get a dashboard nudge and a flag.
+ * 2. Deadline reminders by email, only to students who need them (each sent once).
+ * 3. AI reviews any submissions that were not reviewed yet.
+ * 4. One summary email to the reviewers (NOTIFY_EMAILS).
  */
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-
+  const t0 = Date.now();
   const admin = createSupabaseAdmin();
-  const cutoff = new Date(Date.now() - INACTIVE_DAYS * 86400000).toISOString();
-  const { data: students } = await admin
-    .from('profiles')
-    .select('id, full_name, project_id, last_active_at')
-    .eq('role', 'student')
-    .not('project_id', 'is', null)
-    .lt('last_active_at', cutoff);
+  const { students, rows, week } = await loadCohort();
 
+  // ---- 1. Inactive flags + nudges
+  const { data: openFlags } = await admin.from('flags').select('user_id').eq('kind', 'inactive').eq('resolved', false);
+  const flaggedAlready = new Set((openFlags ?? []).map((f) => f.user_id));
   let flagged = 0;
-  for (const s of students ?? []) {
-    const project = getProject(s.project_id);
-    if (!project) continue;
-    const { data: rows } = await admin.from('progress').select('*').eq('user_id', s.id).eq('project_id', project.id);
-    const sum = summarize((rows as ProgressRow[]) ?? []);
-    if (sum.current >= 4) continue; // everything submitted, nothing to chase
-
-    const { data: open } = await admin
-      .from('flags')
-      .select('id')
-      .eq('user_id', s.id)
-      .eq('kind', 'inactive')
-      .eq('resolved', false)
-      .maybeSingle();
-    if (open) continue;
-
-    const days = Math.floor((Date.now() - new Date(s.last_active_at).getTime()) / 86400000);
-    const title = project.milestones[sum.current].title;
-    await admin.from('flags').insert({
-      user_id: s.id,
-      kind: 'inactive',
-      milestone_index: sum.current,
-      detail: `No activity for ${days} days, on Week ${sum.current + 1}: ${title}.`,
-    });
-    await admin.from('nudges').insert({
-      user_id: s.id,
-      message: `It's been ${days} days. Pick up "${title}" with one small task today. If you're stuck, ask the tutor where to start.`,
-    });
+  for (const s of students) {
+    if (!s.projectTitle || s.approved >= 4 || s.states.includes('submitted')) continue;
+    if (s.lastActiveDays === null || s.lastActiveDays < INACTIVE_DAYS || flaggedAlready.has(s.profile.id)) continue;
+    const title = getProject(s.profile.project_id)!.milestones[s.current].title;
+    await admin.from('flags').insert({ user_id: s.profile.id, kind: 'inactive', milestone_index: s.current, detail: `No activity for ${s.lastActiveDays} days, on Week ${s.current + 1}: ${title}.` });
+    await admin.from('nudges').insert({ user_id: s.profile.id, message: `It's been ${s.lastActiveDays} days. Pick up "${title}" with one small task today. Stuck? Ask the tutor where to start.` });
     flagged++;
   }
 
-  return NextResponse.json({ checked: students?.length ?? 0, flagged });
+  // ---- 2. Reminders
+  const { data: sentRows } = await admin.from('reminders').select('user_id, week, kind');
+  const sent = new Set((sentRows ?? []).map((r) => `${r.user_id}:${r.week}:${r.kind}`));
+  type R = { userId: string; to: string; name: string; week: number; kind: string; subject: string; title: string; lines: string[]; nudge: string };
+  const todo: R[] = [];
+  const daysToStart = Math.round((cohortStart().getTime() - Date.now()) / 86400000);
+
+  for (const s of students) {
+    const name = (s.profile.full_name || '').split(' ')[0] || 'there';
+    const base = { userId: s.profile.id, to: s.profile.email, name };
+    if (!s.projectTitle) {
+      if (week >= 0 || daysToStart <= 2) {
+        todo.push({ ...base, week: 0, kind: 'pick', subject: 'Altrion: pick your project to get started', title: 'Pick your project', lines: ['You haven’t chosen your project yet. Sign in, open your track and pick the one that matches your level (Beginner, Intermediate or Advanced).', 'Each week starts with “Learn the basics first”, so you can begin from scratch.'], nudge: 'Pick your project to get started.' });
+      }
+      continue;
+    }
+    if (week < 0 || week > 3 || s.approved >= 4) continue;
+    const c = s.current;
+    const st = s.states[c];
+    if (st === 'submitted') continue; // waiting for review, nothing to chase
+    const project = getProject(s.profile.project_id)!;
+    const title = project.milestones[c].title;
+    if (c < week) {
+      todo.push({ ...base, week: c, kind: 'behind', subject: `Altrion: Week ${c + 1} is overdue, let’s catch up`, title: `Catch up on Week ${c + 1}`, lines: [`Week ${c + 1}, <b>${esc(title)}</b>, was due on ${fmtDate(dueDate(c))}. You can still finish it: the cohort is self-paced, the deadlines just keep you moving.`, 'Start with Step 1 on your Project page, and ask the tutor “Make me a plan for this week” if you’re short on time.'], nudge: `Week ${c + 1} was due ${fmtDate(dueDate(c))}. Catch up with a small task today.` });
+    } else if (c === week) {
+      const d = daysUntilDue(week);
+      if (d === 2 || d === 0) {
+        const when = d === 0 ? 'today' : `in 2 days (${fmtDate(dueDate(week))})`;
+        todo.push({ ...base, week, kind: d === 0 ? 'due0' : 'due2', subject: `Altrion: Week ${week + 1} is due ${d === 0 ? 'today' : 'in 2 days'}`, title: `Week ${week + 1} due ${when}`, lines: [`<b>${esc(title)}</b> is due ${when}.`, st === 'changes_requested' ? 'You have feedback to fix first; it’s on your Project page.' : 'Finish the tasks, upload your work to GitHub and submit the folder link (Step 5 on your Project page).'], nudge: `Week ${week + 1} is due ${when}.` });
+      }
+    }
+  }
+
+  let reminded = 0;
+  for (const r of todo) {
+    const key = `${r.userId}:${r.week}:${r.kind}`;
+    if (sent.has(key)) continue;
+    if (Date.now() - t0 > 35000) break; // leave time for reviews and the digest
+    const { error } = await admin.from('reminders').insert({ user_id: r.userId, week: r.week, kind: r.kind });
+    if (error) continue; // already sent (unique constraint)
+    await admin.from('nudges').insert({ user_id: r.userId, message: r.nudge });
+    await notifyReminder({ to: r.to, studentName: r.name, subject: r.subject, title: r.title, lines: r.lines });
+    reminded++;
+  }
+
+  // ---- 3. Catch up on AI reviews that didn't run
+  const backlog = rows
+    .filter((r) => r.status === 'submitted' && !r.human_requested && !(r as { ai_reviewed_at?: string | null }).ai_reviewed_at && Date.now() - new Date(r.submitted_at).getTime() > 10 * 60000)
+    .slice(0, 6);
+  let reviewed = 0;
+  for (const r of backlog) {
+    if (Date.now() - t0 > 45000) break;
+    await reviewProgress(r.id);
+    reviewed++;
+  }
+
+  // ---- 4. Daily digest to reviewers
+  if ((process.env.DIGEST || 'on').toLowerCase() !== 'off') {
+    const { data: fresh } = await admin.from('progress').select('*');
+    const all = fresh ?? [];
+    const day = Date.now() - 86400000;
+    const recent = all.filter((r) => new Date(r.submitted_at).getTime() > day);
+    const aiApproved = all.filter((r) => r.reviewed_by_ai && r.status === 'approved' && r.reviewed_at && new Date(r.reviewed_at).getTime() > day).length;
+    const aiChanges = all.filter((r) => r.reviewed_by_ai && r.status === 'changes_requested' && r.reviewed_at && new Date(r.reviewed_at).getTime() > day).length;
+    const queue = all.filter((r) => r.status === 'submitted');
+    const byId = new Map(students.map((s) => [s.profile.id, s]));
+    const count = (k: keyof typeof STANDING_LABEL) => students.filter((s) => s.standing === k).length;
+    const qList = queue
+      .slice(0, 15)
+      .map((r) => {
+        const s = byId.get(r.user_id);
+        const p = getProject(r.project_id);
+        return `<li>${esc(s?.profile.full_name || s?.profile.email || '')}: ${esc(p?.title || '')}, Week ${r.milestone_index + 1}${r.ai_score != null ? ` (AI ${r.ai_score}/100${r.ai_verdict ? `, ${esc(r.ai_verdict)}` : ''})` : ''}${r.human_requested ? ' · student asked for a mentor' : ''}</li>`;
+      })
+      .join('');
+    const html = `
+      <p style="margin:0 0 10px">${week < 0 ? `Cohort starts ${fmtDate(cohortStart())}.` : week > 3 ? 'Cohort finished.' : `Week ${week + 1} of 4, due ${fmtDate(dueDate(week))}.`}</p>
+      <table style="border-collapse:collapse;font-size:14px;margin:0 0 12px">
+        ${[
+          ['Students', students.length],
+          ['Picked a project', students.filter((s) => s.projectTitle).length],
+          ['On track', count('on_track')],
+          ['Behind schedule', count('behind')],
+          ['Inactive 3+ days', count('inactive')],
+          ['Completed', count('completed')],
+          ['Submissions in the last 24 h', recent.length],
+          ['Approved by AI (24 h)', aiApproved],
+          ['Sent back with AI feedback (24 h)', aiChanges],
+          ['Waiting for a human now', queue.length],
+          ['Reminders sent today', reminded],
+        ]
+          .map(([k, v]) => `<tr><td style="padding:3px 16px 3px 0;color:#4A5068">${k}</td><td style="padding:3px 0;font-weight:700">${v}</td></tr>`)
+          .join('')}
+      </table>
+      ${queue.length ? `<p style="margin:0 0 6px"><b>Waiting for you</b></p><ul style="margin:0 0 8px;padding-left:18px">${qList}</ul>${queue.length > 15 ? `<p style="margin:0">…and ${queue.length - 15} more.</p>` : ''}` : '<p style="margin:0">Nothing is waiting for a human review.</p>'}`;
+    await sendDigest(`Altrion daily summary: ${queue.length} to review, ${count('behind')} behind`, html);
+  }
+
+  return NextResponse.json({ students: students.length, flagged, reminded, reviewed, ms: Date.now() - t0 });
 }

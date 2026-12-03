@@ -24,10 +24,15 @@ export default async function MentorPage() {
     admin.from('flags').select('*').eq('resolved', false).order('created_at', { ascending: false }),
   ]);
   const students = (studentsRes.data ?? []) as Profile[];
-  const rows = (progressRes.data ?? []) as ProgressRow[];
+  const rows = (progressRes.data ?? []) as (ProgressRow & { ai_reviewed_at?: string | null })[];
   const flags = flagsRes.data ?? [];
+  type Row = ProgressRow & { ai_reviewed_at?: string | null };
   const byId = new Map(students.map((s) => [s.id, s]));
-  const pending = rows.filter((r) => r.status === 'submitted');
+  // Human queue: what the AI left for a person (unclear, risky, or the student asked for a mentor).
+  const pending = rows
+    .filter((r) => r.status === 'submitted')
+    .sort((a, b) => Number(!!b.human_requested) - Number(!!a.human_requested) || a.submitted_at.localeCompare(b.submitted_at));
+  const aiToday = rows.filter((r) => r.reviewed_by_ai && r.reviewed_at && Date.now() - new Date(r.reviewed_at).getTime() < 86400000).length;
 
   return (
     <Shell profile={me} active="/mentor">
@@ -35,7 +40,7 @@ export default async function MentorPage() {
         <div>
           <h1>Students</h1>
           <p className="muted" style={{ marginTop: 6 }}>
-            {students.length} students · {pending.length} submissions to review · {flags.length} open flags
+            {students.length} students · {pending.length} waiting for a human · {aiToday} handled by the AI reviewer in the last 24 h · {flags.length} open flags
           </p>
         </div>
       </div>
@@ -43,6 +48,7 @@ export default async function MentorPage() {
       <div className="stack">
         <section className="stack">
           <h2 style={{ fontSize: 20 }}>Waiting for your review</h2>
+          <p className="muted small">The AI reviewer approves clear passes and sends feedback on clear gaps by itself. Only unclear or flagged submissions, and students who asked for a mentor, appear here.</p>
           {pending.length === 0 && <p className="card muted">Nothing to review right now.</p>}
           {pending.map((r) => {
             const s = byId.get(r.user_id);
@@ -55,8 +61,31 @@ export default async function MentorPage() {
                     <p className="muted small">{s?.full_name || s?.email} · {project?.title}</p>
                     <h3 style={{ fontSize: 18, marginTop: 2 }}>Week {r.milestone_index + 1}: {m?.title}</h3>
                   </div>
-                  <span className="badge blue">Submitted {ago(r.submitted_at)}</span>
+                  <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {r.human_requested && <span className="badge warn">Student asked for a mentor</span>}
+                    {!r.ai_reviewed_at && <span className="badge">AI review pending</span>}
+                    <span className="badge blue">Submitted {ago(r.submitted_at)}</span>
+                  </span>
                 </div>
+                {r.ai_review && (
+                  <div className="ai-box">
+                    <p className="small">
+                      <strong>AI suggestion:</strong>{' '}
+                      <span className={`badge ${r.ai_verdict === 'approve' ? 'ok' : r.ai_verdict === 'changes' ? 'bad' : 'warn'}`}>
+                        {r.ai_verdict === 'approve' ? 'Approve' : r.ai_verdict === 'changes' ? 'Request changes' : 'Unsure'}
+                        {typeof r.ai_score === 'number' ? ` · ${r.ai_score}/100` : ''}
+                      </span>
+                    </p>
+                    {r.ai_review.concerns && <p className="alert bad small" style={{ marginTop: 8 }}><strong>Concern:</strong> {r.ai_review.concerns}</p>}
+                    {!!r.ai_review.checklist?.length && (
+                      <ul className="ai-check">
+                        {r.ai_review.checklist.map((c, k) => (
+                          <li key={k}><span className={`badge ${c.status === 'done' ? 'ok' : c.status === 'partial' ? 'warn' : 'bad'}`}>{c.status}</span> {c.task} <span className="muted">{c.evidence}</span></li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
                 <p className="small muted" style={{ marginTop: 8 }}><strong>Expected:</strong> {m?.deliverable}</p>
                 <p style={{ marginTop: 8 }}><a href={r.evidence_url} target="_blank" rel="noreferrer">{r.evidence_url}</a></p>
                 {r.note && <p style={{ marginTop: 6 }}>{r.note}</p>}
@@ -64,7 +93,7 @@ export default async function MentorPage() {
                   <input type="hidden" name="id" value={r.id} />
                   <label className="field" style={{ flex: '1 1 280px' }} htmlFor={`c-${r.id}`}>
                     Comment (required when requesting changes)
-                    <input className="input" id={`c-${r.id}`} name="comment" placeholder="What is good, what to fix" />
+                    <input className="input" id={`c-${r.id}`} name="comment" placeholder="What is good, what to fix" defaultValue={r.ai_review?.feedback || ''} />
                   </label>
                   <button className="btn btn-primary btn-sm" name="decision" value="approved" type="submit">Approve</button>
                   <button className="btn btn-line btn-sm" name="decision" value="changes_requested" type="submit">Request changes</button>

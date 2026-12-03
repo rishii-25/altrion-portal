@@ -269,3 +269,31 @@ tr:last-child td{border-bottom:0}
 .submit-help{margin-top:16px;border-color:rgba(59,130,246,.45);background:rgba(37,99,235,.10)}
 .submit-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .textarea.flash{border-color:var(--sky);box-shadow:0 0 0 3px rgba(147,197,253,.35)}
+
+/* AI review */
+.ai-box{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)}
+.ai-check{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ai-check .badge{font-size:11.5px;padding:1px 8px;margin-right:6px}
+.review-note{font-size:14.5px}
+
+/* progress dashboard */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-decoration:none;color:var(--text)}
+a.tile:hover{border-color:var(--sky)}
+.tile-n{font:700 30px var(--font-display),sans-serif;color:#fff;line-height:1}
+.tile-n.ok{color:var(--ok)}.tile-n.bad{color:var(--bad)}.tile-n.blue{color:var(--sky)}
+.tile-l{font-size:13.5px;color:var(--muted)}
+.funnel{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.funnel-row{display:grid;grid-template-columns:70px minmax(0,1fr) 110px;align-items:center;gap:12px;font-size:14px}
+.funnel-bar{height:12px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.funnel-bar span{display:block;height:100%;background:var(--blue-h);border-radius:6px}
+.funnel-n{text-align:right}
+.wcell{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;border-radius:7px;font-weight:700;font-size:13px}
+.wcell sup{font-size:9px;margin-left:2px}
+.c-ok{background:var(--ok-bg);color:var(--ok)}
+.c-wait{background:var(--info-bg);color:var(--sky)}
+.c-fix{background:var(--warn-bg);color:var(--warn)}
+.c-now{border:1px solid var(--line2);color:#fff}
+.c-lock{color:var(--faint)}
+.due-soon{color:var(--warn);font-weight:600}
+.due-late{color:var(--bad);font-weight:600}

@@ -11,6 +11,11 @@ export type ProgressRow = {
   mentor_comment: string | null;
   submitted_at: string;
   reviewed_at: string | null;
+  reviewed_by_ai?: boolean;
+  human_requested?: boolean;
+  ai_verdict?: string | null;
+  ai_score?: number | null;
+  ai_review?: { verdict?: string; score?: number; checklist?: { task: string; status: string; evidence: string }[]; feedback?: string; fixes?: string[]; concerns?: string } | null;
 };
 
 export type MilestoneState = 'approved' | 'submitted' | 'changes_requested' | 'current' | 'locked';

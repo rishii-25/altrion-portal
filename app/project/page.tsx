@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Shell from '@/components/Shell';
 import SubmitForm from '@/components/SubmitForm';
+import { requestHumanReview } from '@/app/actions/student';
 import SplitView from '@/components/SplitView';
 import TutorChat from '@/components/TutorChat';
 import WeekFlow, { SubmitHelp } from '@/components/WeekFlow';
@@ -79,10 +80,18 @@ export default async function ProjectPage() {
                           <a href={row.evidence_url} target="_blank" rel="noreferrer">{row.evidence_url}</a>
                         </p>
                         {row.mentor_comment && (
-                          <p className={`alert ${s === 'changes_requested' ? 'bad' : 'ok'}`} style={{ marginTop: 8 }}>
-                            <strong>Mentor:</strong> {row.mentor_comment}
-                          </p>
+                          <div className={`alert ${s === 'changes_requested' ? 'bad' : 'ok'} review-note`} style={{ marginTop: 8 }}>
+                            <strong>{row.reviewed_by_ai ? 'AI reviewer' : 'Mentor'}:</strong>
+                            <div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{row.mentor_comment}</div>
+                          </div>
                         )}
+                        {s === 'changes_requested' && row.reviewed_by_ai && (
+                          <form action={requestHumanReview} style={{ marginTop: 8 }}>
+                            <input type="hidden" name="milestone_index" value={i} />
+                            <button className="btn btn-line btn-sm" type="submit">I think this is wrong: ask a mentor to review</button>
+                          </form>
+                        )}
+                        {s === 'submitted' && <p className="muted" style={{ marginTop: 8 }}>Waiting for review. You’ll get an email.</p>}
                       </div>
                     )}
                     {(s === 'current' || s === 'changes_requested') && (

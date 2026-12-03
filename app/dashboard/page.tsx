@@ -6,6 +6,7 @@ import Shell from '@/components/Shell';
 import SplitView from '@/components/SplitView';
 import TutorChat from '@/components/TutorChat';
 import WeekFlow from '@/components/WeekFlow';
+import { cohortWeek, daysUntilDue, dueDate, fmtDate } from '@/lib/schedule';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
 import { firstName, requireProfile, touchActivity } from '@/lib/session';
@@ -96,6 +97,15 @@ export default async function Dashboard() {
                   <div>
                     <p className="muted small">This week · Week {idx + 1}</p>
                     <h2 style={{ fontSize: 22, marginTop: 2 }}>{m.title}</h2>
+                    {cohortWeek() >= 0 && (
+                      <p className={`small ${daysUntilDue(idx) < 0 ? 'due-late' : daysUntilDue(idx) <= 2 ? 'due-soon' : 'muted'}`} style={{ marginTop: 4 }}>
+                        {daysUntilDue(idx) < 0
+                          ? `Was due ${fmtDate(dueDate(idx))}: catch up when you can`
+                          : daysUntilDue(idx) === 0
+                            ? `Due today (${fmtDate(dueDate(idx))})`
+                            : `Due ${fmtDate(dueDate(idx))} · ${daysUntilDue(idx)} day${daysUntilDue(idx) === 1 ? '' : 's'} left`}
+                      </p>
+                    )}
                   </div>
                   <span className={`badge ${STATE_BADGE[progress.states[idx]]}`}>{STATE_LABEL[progress.states[idx]]}</span>
                 </div>
