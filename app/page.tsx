@@ -28,6 +28,12 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
       </section>
       <section className="login-form">
         <LoginForm initialError={searchParams.error ? ERRORS[searchParams.error] : undefined} />
+        <details className="login-why">
+          <summary>Google shows a “supabase.co” address. Is that safe?</summary>
+          <p>
+            Yes. Altrion’s sign-in runs on <b>Supabase</b>, a trusted login and database service, so Google shows its address on the sign-in screen and may send you a “You shared some Google Account data” email afterwards. We only receive your <b>name, email and profile photo</b> (never your password), and you can remove access anytime at myaccount.google.com → Security → Your connections to third-party apps.
+          </p>
+        </details>
         <p className="small muted login-legal">
           By signing in you agree to our <Link href="/privacy">privacy policy and cohort rules</Link>. New here? Read the <Link href="/help">FAQ</Link>.
         </p>
