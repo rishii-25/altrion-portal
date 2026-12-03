@@ -240,3 +240,32 @@ tr:last-child td{border-bottom:0}
 .guide-code code{border:0;padding:0;background:none;white-space:pre;font-size:13.5px}
 .guide-more{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .guide-more summary{cursor:pointer;font-weight:600}
+
+/* week flow: numbered steps */
+.wflow{display:flex;flex-direction:column;gap:14px;margin-top:16px}
+.wstep{border:1px solid var(--line);border-radius:12px;background:var(--surface2);padding:14px 16px}
+.wstep-h{display:flex;align-items:center;gap:10px}
+.wstep-h h3{font-size:16px;color:#fff}
+.wstep-n{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font:700 13px var(--font-display),sans-serif}
+.wstep-b{margin-top:10px;padding-left:36px}
+@media (max-width:560px){.wstep-b{padding-left:0}}
+.wnote{font-size:14.5px;color:var(--text);background:var(--info-bg);border:1px solid rgba(59,130,246,.25);border-radius:10px;padding:10px 12px}
+.wtool{font-weight:600;color:#fff}
+.prereq-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column}
+.prereq-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:9px 0;border-top:1px solid var(--line)}
+.prereq-list li:first-child{border-top:0}
+.prereq-t{flex:1 1 240px;font-size:15px}
+.prereq-a{display:flex;gap:6px;flex:0 0 auto}
+.mini-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--text);font:600 13px var(--font-text),sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.mini-btn:hover{border-color:var(--sky);color:#fff}
+.mini-btn.yt{border-color:rgba(255,0,51,.45)}
+.mini-btn.yt:hover{border-color:#FF4D6D}
+.deeper{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.deeper summary{cursor:pointer;font-size:14px;color:var(--muted);font-weight:600}
+.deeper summary:hover{color:#fff}
+.deeper .learn-res{margin-top:8px}
+.ask-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ask-chips .chip{min-height:36px;font-size:13.5px}
+.submit-help{margin-top:16px;border-color:rgba(59,130,246,.45);background:rgba(37,99,235,.10)}
+.submit-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.textarea.flash{border-color:var(--sky);box-shadow:0 0 0 3px rgba(147,197,253,.35)}

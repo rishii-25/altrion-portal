@@ -20,6 +20,13 @@ export default function SplitView({ tutor, children }: { tutor: React.ReactNode;
   const [dragging, setDragging] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
+  // On phones, jump to the tutor tab when a page button puts a question in the tutor box.
+  useEffect(() => {
+    const onAsk = () => setView('tutor');
+    window.addEventListener('altrion:ask', onAsk);
+    return () => window.removeEventListener('altrion:ask', onAsk);
+  }, []);
+
   // Restore this viewer's last layout.
   useEffect(() => {
     try {

@@ -27,7 +27,29 @@ export default function TutorChat({
   const [error, setError] = useState('');
   const [remaining, setRemaining] = useState<number | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [flash, setFlash] = useState(false);
   const split = useSplit();
+
+  // Buttons elsewhere on the page ("Ask tutor") put a question in the box for the student to edit and send.
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q !== 'string') return;
+      setText(q);
+      setFlash(true);
+      setTimeout(() => setFlash(false), 1200);
+      setTimeout(() => {
+        const el = inputRef.current;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(q.length, q.length);
+        }
+      }, 50);
+    };
+    window.addEventListener('altrion:ask', onAsk);
+    return () => window.removeEventListener('altrion:ask', onAsk);
+  }, []);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
@@ -114,9 +136,10 @@ export default function TutorChat({
       >
         <label htmlFor="tutor-input" style={{ position: 'absolute', left: -9999 }}>Message the tutor</label>
         <textarea
+          ref={inputRef}
           id="tutor-input"
-          className="textarea"
-          rows={1}
+          className={`textarea${flash ? ' flash' : ''}`}
+          rows={2}
           value={text}
           placeholder="Ask about your project…"
           onChange={(e) => setText(e.target.value)}
