@@ -8,7 +8,9 @@ import TutorChat from '@/components/TutorChat';
 import { otherAiPrompt } from '@/lib/tutor';
 import { FREE_MESSAGES, hasWorkingKey } from '@/lib/own-key';
 import WeekFlow, { SubmitHelp } from '@/components/WeekFlow';
+import SetupKit from '@/components/SetupKit';
 import WiringKit from '@/components/WiringKit';
+import { setupFor } from '@/content/setup';
 import { hardwareFor } from '@/content/hardware';
 import Link from 'next/link';
 import { getProject, TRACKS } from '@/content/projects';
@@ -33,6 +35,7 @@ export default async function ProjectPage() {
   const rowFor = (i: number) => progress.rows.find((r) => r.milestone_index === i);
   const idx = Math.min(progress.current, 3);
   const kit = hardwareFor(project.id);
+  const setup = setupFor(project.id);
 
   return (
     <Shell profile={profile} active="/project" split>
@@ -64,6 +67,7 @@ export default async function ProjectPage() {
             </div>
           </section>
           {kit && <WiringKit kit={kit} open={progress.current === 0} />}
+          {!kit && setup && <SetupKit kit={setup} open={progress.current === 0} />}
 
           {project.milestones.map((m, i) => {
             const s = progress.states[i];

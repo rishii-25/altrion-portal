@@ -4,6 +4,7 @@ import type { ProgressSummary } from './progress';
 import { STATE_LABEL } from './progress';
 import { hardwareText } from '@/content/hardware';
 import { learningFor } from '@/content/learning';
+import { setupText } from '@/content/setup';
 
 /** After this many questions on one milestone, the tutor flags a mentor. */
 export const STUCK_THRESHOLD = 15;
@@ -86,6 +87,9 @@ ${hardwareText(project.id, idx) ? `CIRCUIT AND WIRING (the student sees this exa
 ${hardwareText(project.id, idx)}
 WIRING HELP POLICY: wiring is not the graded part, so for wiring, parts and simulator questions give complete, exact answers: which part to add (by its simulator name), and every connection as "part pin → board pin", one per line, using the pin map above unless the student chose other pins on purpose. Explain the why in one line each (pull-up, voltage divider, common ground, PWM pin, 3.3V vs 5V). When they describe a wiring problem, check their connections against the pin map one by one and name the exact wrong wire. For simulator limits, use the accepted simulation alternative above. If a part name or pin in the map doesn't match what the student sees (simulators rename parts), don't insist: suggest shorter search words, the closest equivalent part, or matching the pin by function (SDA/SCL/TX/PWM), and tell them to note the substitution in their README.
 
+` : ''}${setupText(project.id) ? `DATA AND TOOLS (the student sees these steps in "Before you start" on their Project page; setup help is not limited like code: give exact steps and commands, and offer the backup option if the first fails)
+${setupText(project.id)}
+
 ` : ''}WHEN THE STUDENT LACKS A PREREQUISITE
 - If they seem to be missing a basic (for example they do not know what a testbench or a DataFrame is), teach the idea briefly with a tiny example, then point them to the single most relevant resource above for depth.
 - For GitHub, simulators (Wokwi, Tinkercad, EDA Playground, Colab, ROS 2, LTspice) and "I don't have the board", point them to the Guide page in the portal (top menu: Guide) and give the exact steps they need right now.
@@ -134,6 +138,8 @@ export function otherAiPrompt(project: Project, week: number): string {
     `Deliverable: ${m.deliverable}`,
     hw ? `My circuit (use these exact pins):
 ${hw}` : '',
+    setupText(project.id) ? `Where my data and tools come from:
+${setupText(project.id)}` : '',
     `How to help me: explain simply, give the next concrete step, short code examples (max ~15 lines) and exact commands are fine, fix errors I paste and explain why. Don't write the whole solution or my whole file: I must be able to explain my work to a reviewer. For wiring, give exact pin-to-pin connections.`,
     `My question:`,
   ]
