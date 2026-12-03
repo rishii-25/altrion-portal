@@ -3,6 +3,9 @@ import Shell from '@/components/Shell';
 import SubmitForm from '@/components/SubmitForm';
 import SplitView from '@/components/SplitView';
 import TutorChat from '@/components/TutorChat';
+import WeekLearning from '@/components/WeekLearning';
+import Link from 'next/link';
+import { learningFor } from '@/content/learning';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
 import { firstName, requireProfile } from '@/lib/session';
@@ -62,10 +65,15 @@ export default async function ProjectPage() {
                   <span className={`badge ${STATE_BADGE[s]}`}>{STATE_LABEL[s]}</span>
                 </div>
                 {locked ? (
-                  <p className="muted" style={{ marginTop: 10 }}>Opens after your mentor approves Week {i}.</p>
+                  <>
+                    <p className="muted" style={{ marginTop: 10 }}>Opens after your mentor approves Week {i}. You can get ready now:</p>
+                    {learningFor(project.id, i) && <WeekLearning heading="Get ready for this week" {...learningFor(project.id, i)!} />}
+                  </>
                 ) : (
                   <>
                     <p style={{ marginTop: 10 }}>{m.goal}</p>
+                    {learningFor(project.id, i) && <WeekLearning {...learningFor(project.id, i)!} />}
+                    <h3 className="learn-h" style={{ marginTop: 18 }}>Your tasks this week</h3>
                     <ul className="tasks">{m.tasks.map((t) => <li key={t}>{t}</li>)}</ul>
                     <p className="small muted" style={{ marginTop: 12 }}><strong>Deliverable:</strong> {m.deliverable}</p>
                     {row && (
@@ -81,7 +89,14 @@ export default async function ProjectPage() {
                         )}
                       </div>
                     )}
-                    {(s === 'current' || s === 'changes_requested') && <SubmitForm index={i} resubmit={s === 'changes_requested'} />}
+                    {(s === 'current' || s === 'changes_requested') && (
+                      <>
+                        <p className="alert info small" style={{ marginTop: 16 }}>
+                          First time submitting? Follow the <Link href="/guide#github">GitHub guide</Link>: create a repo, upload your files, copy the link and paste it below.
+                        </p>
+                        <SubmitForm index={i} resubmit={s === 'changes_requested'} />
+                      </>
+                    )}
                   </>
                 )}
               </section>

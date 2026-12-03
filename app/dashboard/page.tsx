@@ -5,6 +5,8 @@ import Ring from '@/components/Ring';
 import Shell from '@/components/Shell';
 import SplitView from '@/components/SplitView';
 import TutorChat from '@/components/TutorChat';
+import WeekLearning from '@/components/WeekLearning';
+import { learningFor } from '@/content/learning';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
 import { firstName, requireProfile, touchActivity } from '@/lib/session';
@@ -99,6 +101,8 @@ export default async function Dashboard() {
                   <span className={`badge ${STATE_BADGE[progress.states[idx]]}`}>{STATE_LABEL[progress.states[idx]]}</span>
                 </div>
                 <p style={{ marginTop: 10 }}>{m.goal}</p>
+                {learningFor(project.id, idx) && <WeekLearning {...learningFor(project.id, idx)!} />}
+                <h3 className="learn-h" style={{ marginTop: 18 }}>Your tasks this week</h3>
                 <ul className="tasks">
                   {m.tasks.map((t) => <li key={t}>{t}</li>)}
                 </ul>

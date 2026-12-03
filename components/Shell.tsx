@@ -6,11 +6,16 @@ const LINKS: Record<Profile['role'], { href: string; label: string }[]> = {
   student: [
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/project', label: 'My project' },
+    { href: '/guide', label: 'Guide' },
   ],
-  mentor: [{ href: '/mentor', label: 'Students' }],
+  mentor: [
+    { href: '/mentor', label: 'Students' },
+    { href: '/guide', label: 'Guide' },
+  ],
   admin: [
     { href: '/admin', label: 'Admin' },
     { href: '/mentor', label: 'Students' },
+    { href: '/guide', label: 'Guide' },
   ],
 };
 
