@@ -81,11 +81,18 @@ const TRACK_WORDS: [RegExp, string][] = [
  */
 export async function bulkAllowlist(form: FormData) {
   await requireStaff(['admin']);
-  const text = String(form.get('rows') || '');
+  // Either an uploaded CSV file (name, email, track) or rows pasted from the responses sheet.
+  const file = form.get('file');
+  let text = String(form.get('rows') || '');
+  if (file && typeof file !== 'string' && file.size > 0) {
+    if (file.size > 2_000_000) redirect('/admin?error=file');
+    text = await file.text();
+  }
   const rows: { email: string; full_name: string | null; role: string; track: string }[] = [];
   let skipped = 0;
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
+    if (!line.includes('@') && /email/i.test(line)) continue; // header row
     const cells = line.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((c) => c.trim().replace(/^"|"$/g, ''));
     const emails = cells.filter((c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c));
     const email = emails[emails.length - 1]?.toLowerCase();
@@ -104,7 +111,10 @@ export async function bulkAllowlist(form: FormData) {
   if (unique.length) {
     const admin = createSupabaseAdmin();
     await admin.from('allowlist').upsert(unique, { onConflict: 'email' });
-    for (const r of unique) await admin.from('profiles').update({ role: 'student', track: r.track }).eq('email', r.email);
+    // Only students who already signed in have a profile to update.
+    const { data: existing } = await admin.from('profiles').select('email').in('email', unique.map((r) => r.email));
+    const have = new Set((existing ?? []).map((p) => p.email));
+    for (const r of unique) if (have.has(r.email)) await admin.from('profiles').update({ role: 'student', track: r.track }).eq('email', r.email);
   }
   revalidatePath('/admin');
   redirect(`/admin?bulk=${unique.length}&skipped=${skipped}`);
