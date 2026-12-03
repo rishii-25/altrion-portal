@@ -171,3 +171,12 @@ export async function runAiReviews() {
   await runReviewBacklog(45000, 4);
   revalidatePath('/mentor');
 }
+
+/** Feedback page: hide spam or abuse from the public reviews page (and its average). */
+export async function toggleFeedbackHidden(form: FormData) {
+  await requireStaff();
+  const admin = createSupabaseAdmin();
+  await admin.from('feedback').update({ hidden: form.get('hidden') === 'true' }).eq('user_id', String(form.get('user_id')));
+  revalidatePath('/feedback');
+  revalidatePath('/reviews');
+}

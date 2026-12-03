@@ -145,7 +145,7 @@ export async function notifyCertificateUnlocked(opts: { to: string; studentName:
       'Your certificate is unlocked',
       `<p style="margin:0 0 8px">Hi ${esc(opts.studentName)}, your mentor approved your final week of <b>${esc(opts.projectTitle)}</b>. That's all four milestones done.</p>
        ${opts.comment ? `<p style="margin:0 0 8px;padding:10px 12px;background:#F1F5FF;border-radius:8px">${esc(opts.comment).replace(/\n/g, '<br>')}</p>` : ''}
-       <p style="margin:0">Open the portal, enter your name exactly as you want it printed, and claim your verifiable certificate.</p>`,
+       <p style="margin:0">Open the portal, give a quick rating of the cohort, enter your name exactly as you want it printed, and claim your verifiable certificate.</p>`,
       { label: 'Claim my certificate', href: `${SITE}/certificate` }
     )
   );

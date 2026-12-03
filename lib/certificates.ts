@@ -82,7 +82,7 @@ export async function announceUnlock(userId: string, comment?: string | null) {
   const project = getProject(profile?.project_id);
   await admin.from('nudges').insert({
     user_id: userId,
-    message: 'All four weeks approved. Your certificate is unlocked: open Certificate, enter your name and claim it.',
+    message: 'All four weeks approved. Your certificate is unlocked: open Certificate, rate the cohort, enter your name and claim it.',
   });
   if (profile?.email && project) {
     await notifyCertificateUnlocked({ to: profile.email, studentName: (profile.full_name || '').split(' ')[0] || 'there', projectTitle: project.title, comment: comment || null });

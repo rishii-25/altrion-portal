@@ -13,11 +13,13 @@ const LINKS: Record<Profile['role'], { href: string; label: string }[]> = {
   mentor: [
     { href: '/progress', label: 'Progress' },
     { href: '/mentor', label: 'Reviews' },
+    { href: '/feedback', label: 'Feedback' },
     { href: '/guide', label: 'Guide' },
   ],
   admin: [
     { href: '/progress', label: 'Progress' },
     { href: '/mentor', label: 'Reviews' },
+    { href: '/feedback', label: 'Feedback' },
     { href: '/admin', label: 'Admin' },
     { href: '/guide', label: 'Guide' },
   ],

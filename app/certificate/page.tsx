@@ -97,7 +97,7 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
               <p className="claim-badge">Unlocked</p>
               <h1 style={{ fontSize: 'clamp(24px,3vw,32px)', marginTop: 8 }}>You did it{first ? `, ${first}` : ''}. All 4 weeks approved.</h1>
               <p className="muted" style={{ marginTop: 6 }}>
-                Enter your name to claim your certificate.{' '}
+                Last step: rate the cohort and enter your name to claim your certificate.{' '}
                 {distinction ? (
                   <>Your average score is {avg}, so it carries <b>with Distinction</b>.</>
                 ) : (

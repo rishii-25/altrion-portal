@@ -2,6 +2,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import { claimCertificate, type ClaimState } from '@/app/actions/student';
+import StarInput from './StarInput';
 
 const NameCtx = createContext<{ name: string; setName: (s: string) => void }>({ name: '', setName: () => {} });
 
@@ -21,7 +22,7 @@ function ClaimButton() {
   const { pending } = useFormStatus();
   return (
     <button className="btn btn-primary" type="submit" disabled={pending}>
-      {pending ? 'Issuing your certificate…' : 'Claim my certificate'}
+      {pending ? 'Issuing your certificate…' : 'Submit feedback and claim my certificate'}
     </button>
   );
 }
@@ -31,6 +32,29 @@ export function ClaimForm() {
   const [state, action] = useFormState<ClaimState, FormData>(claimCertificate, {});
   return (
     <form action={action} className="claim-form">
+      <div className="claim-step">
+        <h2 className="claim-step-title">1. Rate your cohort</h2>
+        <p className="small muted">Honest feedback helps us improve the next cohort. Your rating doesn’t affect your certificate in any way.</p>
+        <StarInput name="rating" label="Overall, how was the Altrion cohort?" />
+        <StarInput name="tutor_rating" label="How helpful was the AI tutor?" />
+        <label htmlFor="fb-review" className="claim-label">What did you build, and what did you learn?</label>
+        <textarea id="fb-review" name="review" className="textarea" rows={4} minLength={30} maxLength={600} required placeholder="e.g. I built a single-cycle RISC-V core in Verilog. I finally understood how the datapath and control fit together, and learned to debug with GTKWave." />
+        <label htmlFor="fb-improve" className="claim-label">
+          What should we improve? <span className="muted small">(optional, only the Altrion team sees this)</span>
+        </label>
+        <textarea id="fb-improve" name="improve" className="textarea" rows={3} maxLength={600} placeholder="Anything that was confusing, slow or missing." />
+        <label className="claim-check">
+          <input type="checkbox" name="public_ok" value="yes" />
+          <span>Show my review (name, rating, project and what I built) on Altrion’s public reviews page. The “improve” answer always stays private.</span>
+        </label>
+        <label htmlFor="fb-college" className="claim-label">
+          College <span className="muted small">(optional, shown with your review)</span>
+        </label>
+        <input id="fb-college" name="college" className="input" maxLength={80} placeholder="e.g. NIT Andhra Pradesh" />
+      </div>
+
+      <div className="claim-step">
+      <h2 className="claim-step-title">2. Your name on the certificate</h2>
       <label htmlFor="cert-name" className="claim-label">Name on your certificate</label>
       <input
         id="cert-name"
@@ -48,6 +72,7 @@ export function ClaimForm() {
         <input type="checkbox" name="confirm" value="yes" required />
         <span>This is my correct name. I understand it can’t be changed after I claim, because it appears on my public verify page.</span>
       </label>
+      </div>
       {state.error && <p className="alert bad" role="alert">{state.error}</p>}
       <ClaimButton />
     </form>

@@ -128,8 +128,37 @@ export async function claimCertificate(_prev: ClaimState, form: FormData): Promi
   const profile = await getProfile();
   if (!profile || profile.role !== 'student') return { error: 'Please sign in again.' };
   if (form.get('confirm') !== 'yes') return { error: 'Tick the box to confirm the name is correct.' };
+  const rating = Number(form.get('rating'));
+  const tutorRating = Number(form.get('tutor_rating'));
+  if (!(rating >= 1 && rating <= 5)) return { error: 'Pick a star rating for the cohort.' };
+  if (!(tutorRating >= 1 && tutorRating <= 5)) return { error: 'Pick a star rating for the AI tutor.' };
+  const review = String(form.get('review') || '').replace(/\s+/g, ' ').trim();
+  if (review.length < 30) return { error: 'Write at least a couple of sentences on what you built and learned (30+ characters).' };
+  const improve = String(form.get('improve') || '').trim().slice(0, 600) || null;
+  const college = String(form.get('college') || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null;
   const { name, error } = cleanCertName(String(form.get('full_name') || ''));
   if (!name) return { error };
+  const project = getProject(profile.project_id);
+  if (!project) return { error: 'Choose your project first.' };
+
+  // Feedback first, so every certificate comes with one. Ratings never change whether the certificate is issued.
+  const admin = createSupabaseAdmin();
+  const { error: fbErr } = await admin.from('feedback').upsert({
+    user_id: profile.id,
+    project_id: project.id,
+    track: project.track,
+    rating,
+    tutor_rating: tutorRating,
+    review: review.slice(0, 600),
+    improve,
+    public_ok: form.get('public_ok') === 'yes',
+    display_name: name,
+    college,
+  });
+  if (fbErr) {
+    console.error('feedback save failed', fbErr);
+    return { error: 'Couldn’t save your feedback right now. Try again in a minute.' };
+  }
   const res = await issueCertificate(profile.id, name);
   if (!res.cert) return { error: res.error || 'Could not issue the certificate.' };
   revalidatePath('/certificate');
