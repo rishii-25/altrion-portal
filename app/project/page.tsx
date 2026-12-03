@@ -5,8 +5,11 @@ import { requestHumanReview } from '@/app/actions/student';
 import SplitView from '@/components/SplitView';
 import DeadlineStrip from '@/components/DeadlineStrip';
 import TutorChat from '@/components/TutorChat';
+import { otherAiPrompt } from '@/lib/tutor';
 import { FREE_MESSAGES, hasWorkingKey } from '@/lib/own-key';
 import WeekFlow, { SubmitHelp } from '@/components/WeekFlow';
+import WiringKit from '@/components/WiringKit';
+import { hardwareFor } from '@/content/hardware';
 import Link from 'next/link';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
@@ -29,10 +32,11 @@ export default async function ProjectPage() {
   const history = ((chatRes.data ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse();
   const rowFor = (i: number) => progress.rows.find((r) => r.milestone_index === i);
   const idx = Math.min(progress.current, 3);
+  const kit = hardwareFor(project.id);
 
   return (
     <Shell profile={profile} active="/project" split>
-      <SplitView tutor={<TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} needsKey={needsKey} />}>
+      <SplitView tutor={<TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} needsKey={needsKey} altPrompt={otherAiPrompt(project, Math.min(progress.current, 3))} />}>
         <div className="stack">
           <DeadlineStrip />
           <section className="card">
@@ -59,6 +63,7 @@ export default async function ProjectPage() {
               </span>
             </div>
           </section>
+          {kit && <WiringKit kit={kit} open={progress.current === 0} />}
 
           {project.milestones.map((m, i) => {
             const s = progress.states[i];

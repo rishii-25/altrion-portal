@@ -104,6 +104,9 @@ export const R = {
   esp32_arduino: { label: 'Arduino-ESP32 documentation', url: 'https://docs.espressif.com/projects/arduino-esp32/en/latest/', kind: 'Docs' },
   espidf: { label: 'ESP-IDF documentation', url: 'https://docs.espressif.com/projects/esp-idf/', kind: 'Docs' },
   freertos: { label: 'FreeRTOS', url: 'https://www.freertos.org', kind: 'Docs' },
+  sf_breadboard: { label: 'SparkFun: How to use a breadboard', url: 'https://learn.sparkfun.com/tutorials/how-to-use-a-breadboard', kind: 'Guide' },
+  sf_pullup: { label: 'SparkFun: Pull-up resistors', url: 'https://learn.sparkfun.com/tutorials/pull-up-resistors', kind: 'Guide' },
+  sf_divider: { label: 'SparkFun: Voltage dividers', url: 'https://learn.sparkfun.com/tutorials/voltage-dividers', kind: 'Guide' },
   sf_i2c: { label: 'SparkFun: I2C explained', url: 'https://learn.sparkfun.com/tutorials/i2c/all', kind: 'Article' },
   sf_spi: { label: 'SparkFun: SPI explained', url: 'https://learn.sparkfun.com/tutorials/serial-peripheral-interface-spi/all', kind: 'Article' },
   sf_serial: { label: 'SparkFun: Serial communication', url: 'https://learn.sparkfun.com/tutorials/serial-communication/all', kind: 'Article' },
@@ -221,13 +224,13 @@ export const LEARNING: Record<string, WeekGuide[]> = {
 
   // ================= Robotics =================
   'rob-line-follower': [
-    W(['Arduino basics: setup(), loop(), digitalRead, analogWrite', 'How an H-bridge motor driver works', 'No kit? Use Tinkercad with stand-in parts'], ['g_tinkercad', 'g_nohw', 'arduino_docs', 'arduino_ref']),
+    W(['Wiring basics: breadboard rails, VCC/GND and reading a pinout (see Parts & wiring)', 'Arduino basics: setup(), loop(), digitalRead, analogWrite', 'How an H-bridge motor driver works', 'Voltage dividers (how the photoresistor stand-in works)', 'No kit? Use Tinkercad with stand-in parts'], ['g_tinkercad', 'g_nohw', 'sf_divider', 'arduino_docs', 'arduino_ref']),
     W(['if/else decisions on sensor values', 'PWM speed control'], ['arduino_ref', 'tinkercad_learn']),
     W(['P, I and D terms and how to tune them'], ['pid_wiki', 'rnt']),
     W(['State machines in Arduino code', 'Buttons and debouncing'], ['arduino_ref', 'g_github']),
   ],
   'rob-obstacle-rover': [
-    W(['How an ultrasonic sensor measures distance', 'pulseIn() and timing', 'No kit? Simulate in Wokwi'], ['g_wokwi', 'wokwi_docs', 'arduino_ref']),
+    W(['Wiring basics: breadboard rails, VCC/GND and reading a pinout (see Parts & wiring)', 'How an ultrasonic sensor measures distance', 'pulseIn() and timing', 'How an H-bridge motor driver (L293D) works', 'No kit? Simulate in Tinkercad'], ['g_tinkercad', 'sf_breadboard', 'arduino_ref']),
     W(['Servo control with the Servo library', 'Arrays'], ['arduino_ref', 'rnt']),
     W(['State machines', 'millis() instead of delay()'], ['fsm_wiki', 'arduino_ref']),
     W(['Planning tests and recording results'], ['g_github']),
@@ -259,37 +262,37 @@ export const LEARNING: Record<string, WeekGuide[]> = {
 
   // ================= Embedded =================
   'emb-temp-logger': [
-    W(['C/C++ basics for Arduino', 'Reading a sensor library', 'No board? Simulate ESP32 + DHT22 in Wokwi'], ['g_wokwi', 'esp32_arduino', 'learnc', 'rnt']),
+    W(['Wiring basics: breadboard rails, VCC/GND and reading a pinout (see Parts & wiring)', 'Pull-up resistors (why the DHT22 data line needs one)', 'C/C++ basics for Arduino', 'Reading a sensor library', 'No board? Simulate ESP32 + DHT22 in Wokwi'], ['g_wokwi', 'sf_breadboard', 'sf_pullup', 'esp32_arduino', 'learnc', 'rnt']),
     W(['Arrays as ring buffers', 'Wi-Fi + NTP time on ESP32', 'LittleFS file system'], ['esp32_arduino', 'rnt']),
     W(['HTTP and simple HTML/JSON', 'ESP32 web server'], ['rnt', 'esp32_arduino']),
     W(['Deep sleep and wake-up timers'], ['esp32_arduino', 'g_github']),
   ],
   'emb-led-matrix': [
-    W(['SPI basics: clock, data, chip select', 'Reading a register map from a datasheet', 'Simulate MAX7219 in Wokwi'], ['g_wokwi', 'sf_spi', 'max7219']),
+    W(['Wiring basics: breadboard rails, VCC/GND and reading a pinout (see Parts & wiring)', 'SPI basics: clock, data, chip select', 'Reading a register map from a datasheet', 'Simulate MAX7219 in Wokwi'], ['g_wokwi', 'sf_breadboard', 'sf_spi', 'max7219']),
     W(['Bytes, bits and bit-shifting in C'], ['learnc', 'arduino_ref']),
     W(['Frame buffers', 'millis() timing', 'Reading Serial input'], ['arduino_ref', 'sf_serial']),
     W(['Daisy-chaining SPI devices'], ['max7219', 'g_github']),
   ],
   'emb-iot-mqtt': [
     W(['Publish/subscribe and brokers', 'Topics and QoS', 'A desktop MQTT client'], ['mqtt_start', 'g_wokwi']),
-    W(['ESP32 Wi-Fi connection', 'JSON formatting', 'Reconnect logic'], ['esp32_arduino', 'rnt']),
+    W(['Wiring basics: breadboard rails, VCC/GND and reading a pinout (see Parts & wiring)', 'Driving an LED with a resistor', 'ESP32 Wi-Fi connection', 'JSON formatting', 'Reconnect logic'], ['sf_breadboard', 'esp32_arduino', 'rnt']),
     W(['Node-RED flows or a small web page', 'Subscribing on the device'], ['nodered', 'mqtt_start']),
     W(['Username/password and TLS for MQTT'], ['mqtt_start', 'g_github']),
   ],
   'emb-smart-lock': [
-    W(['Keypad matrix scanning', 'I2C basics for the LCD', 'Simulate keypad, LCD and servo in Wokwi'], ['g_wokwi', 'sf_i2c', 'arduino_ref']),
+    W(['Wiring basics: breadboard rails, VCC/GND and reading a pinout (see Parts & wiring)', 'Keypad matrix scanning', 'I2C basics for the LCD', 'Servo signal (PWM) basics', 'Simulate keypad, LCD and servo in Wokwi'], ['g_wokwi', 'sf_breadboard', 'sf_i2c', 'arduino_ref']),
     W(['State machines', 'Timers with millis()'], ['fsm_wiki', 'arduino_ref']),
     W(['EEPROM storage', 'Edge cases and lockout logic'], ['arduino_ref', 'esp32_arduino']),
     W(['Writing a test checklist'], ['g_github']),
   ],
   'emb-freertos-hub': [
-    W(['Why an RTOS: tasks and priorities', 'vTaskDelay vs delay()', 'Simulate ESP32 in Wokwi'], ['freertos', 'esp32_arduino', 'g_wokwi']),
+    W(['Wiring basics: breadboard rails, VCC/GND and reading a pinout (see Parts & wiring)', 'Buttons with INPUT_PULLUP', 'Why an RTOS: tasks and priorities', 'vTaskDelay vs delay()', 'Simulate ESP32 in Wokwi'], ['freertos', 'esp32_arduino', 'g_wokwi', 'sf_pullup']),
     W(['Queues, mutexes and semaphores', 'Interrupt service routines'], ['freertos', 'espidf']),
     W(['LittleFS', 'MQTT from a task', 'Reconnect logic'], ['esp32_arduino', 'mqtt_start']),
     W(['Watchdogs and stack high-water marks'], ['espidf', 'freertos', 'g_github']),
   ],
   'emb-stm32-baremetal': [
-    W(['C pointers and bit operations', 'Memory-mapped registers', 'Reading a reference manual'], ['baremetal', 'learnc', 'st_f103']),
+    W(['Wiring basics: breadboard rails, VCC/GND and reading a pinout (see Parts & wiring)', 'C pointers and bit operations', 'Memory-mapped registers', 'Reading a reference manual'], ['baremetal', 'learnc', 'st_f103', 'sf_breadboard']),
     W(['UART and baud rate', 'Interrupts and NVIC', 'Ring buffers'], ['sf_serial', 'baremetal']),
     W(['I2C protocol', 'Sensor register maps'], ['sf_i2c', 'st_f103']),
     W(['Timer interrupts', 'Building with PlatformIO; simulating in Renode or Wokwi'], ['platformio', 'renode', 'g_github']),
@@ -315,7 +318,7 @@ export const LEARNING: Record<string, WeekGuide[]> = {
     W(['Testing on unseen data'], ['calce', 'g_github']),
   ],
   'ev-bms-prototype': [
-    W(['ADC readings and scaling', 'Thermistors', 'Simulate ESP32 with potentiometers in Wokwi'], ['g_wokwi', 'thermistor_wiki', 'esp32_arduino']),
+    W(['Wiring basics: breadboard rails, VCC/GND and reading a pinout (see Parts & wiring)', 'Potentiometer as a voltage divider', 'ADC readings and scaling', 'Thermistors', 'Simulate ESP32 with potentiometers in Wokwi'], ['g_wokwi', 'sf_divider', 'thermistor_wiki', 'esp32_arduino']),
     W(['State machines with hysteresis', 'Fail-safe design'], ['fsm_wiki', 'bu']),
     W(['Cell balancing', 'Coulomb counting'], ['bu']),
     W(['CAN frames and signal scaling', 'Decoding serial data in Python'], ['can_wiki', 'python_can', 'g_github']),
@@ -328,7 +331,7 @@ export const LEARNING: Record<string, WeekGuide[]> = {
   ],
   'ev-charger-buck': [
     W(['How a buck converter works', 'Inductor and capacitor ripple', 'Reading MOSFET datasheets'], ['buck_wiki', 'g_spice']),
-    W(['Running a transient simulation in LTspice'], ['ltspice', 'ngspice', 'g_spice']),
+    W(['Running a transient simulation in LTspice', 'Driving a high-side MOSFET (floating gate source / bootstrap)', 'Dead time and shoot-through'], ['ltspice', 'ngspice', 'g_spice']),
     W(['Feedback control', 'CC-CV charging'], ['bu', 'pid_wiki']),
     W(['Efficiency and loss breakdown'], ['ltspice', 'g_github']),
   ],

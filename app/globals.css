@@ -565,3 +565,36 @@ a.pick[aria-current]{border-color:#60A5FA}
 .gs-title{font-weight:700;color:#fff}
 .gs-tick{display:inline-flex;align-items:center;gap:6px;margin-left:6px;cursor:pointer;color:var(--text)}
 .gs-tick input{accent-color:#22C55E;width:16px;height:16px}
+
+/* parts & wiring */
+.hw-card{padding:0}
+.hw-card > details > summary{list-style:none;cursor:pointer;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hw-card > details > summary::-webkit-details-marker{display:none}
+.hw-card > details > summary::after{content:"Show";font-size:13px;font-weight:600;color:#93C5FD;border:1px solid var(--line2);border-radius:999px;padding:3px 10px;flex:0 0 auto}
+.hw-card > details[open] > summary::after{content:"Hide"}
+.hw-title{font:700 20px var(--font-display),sans-serif;color:#fff}
+.hw-body{padding:0 22px 22px;display:grid;gap:10px}
+.hw-start{padding:14px 16px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);display:grid;gap:8px;justify-items:start}
+.hw-h{font:700 16px var(--font-display),sans-serif;color:#fff;margin-top:8px}
+.hw-gtitle{font-weight:600;color:var(--text);font-size:14px;margin:4px 0 6px}
+.hw-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.hw-table{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}
+.hw-table th{text-align:left;font-size:12.5px;font-weight:600;color:var(--faint);padding:8px 12px;background:var(--surface2);border-bottom:1px solid var(--line)}
+.hw-table td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--text)}
+.hw-table tr:last-child td{border-bottom:0}
+.hw-table code{font-size:13px;color:#BFDBFE;background:rgba(37,99,235,.12);padding:1px 6px;border-radius:6px;white-space:nowrap}
+.hw-wires td:first-child{font-weight:600;white-space:nowrap}
+.hw-arrow{color:#60A5FA;font-weight:700;width:20px;padding-left:0;padding-right:0;text-align:center}
+.hw-note{display:block;font-size:12.5px;color:var(--faint);margin-top:2px;font-weight:400}
+.hw-tips{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--muted);font-size:14.5px}
+/* use another AI */
+.oai-link{background:none;border:0;padding:0;color:#93C5FD;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+.oai-panel{margin-top:8px;padding:12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line2);display:grid;gap:8px}
+.oai-steps{margin:0;padding-left:18px;display:grid;gap:8px}
+.oai-text{font-size:12.5px;min-height:90px}
+.tutor-alt{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
+.tutor-alt-row{padding:6px 12px 0}
+.hw-wires td:first-child{width:44%}
+.tutor-gate{overflow-y:auto;min-height:0;flex:0 1 auto;max-height:78%}
+
+.hw-fallback{margin-top:8px;padding:14px 16px;border-radius:12px;border:1px dashed var(--line2);background:rgba(250,204,21,.05)}

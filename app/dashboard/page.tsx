@@ -7,6 +7,7 @@ import SplitView from '@/components/SplitView';
 import DeadlineCard from '@/components/DeadlineCard';
 import GettingStarted from '@/components/GettingStarted';
 import TutorChat from '@/components/TutorChat';
+import { otherAiPrompt } from '@/lib/tutor';
 import { FREE_MESSAGES, hasWorkingKey } from '@/lib/own-key';
 import WeekFlow from '@/components/WeekFlow';
 import { cohortWeek, daysUntilDue, dueDate, fmtDate } from '@/lib/schedule';
@@ -41,7 +42,7 @@ export default async function Dashboard() {
 
   return (
     <Shell profile={profile} active="/dashboard" split>
-      <SplitView tutor={<TutorChat name={name} milestoneTitle={m.title} initial={history} needsKey={needsKey} />}>
+      <SplitView tutor={<TutorChat name={name} milestoneTitle={m.title} initial={history} needsKey={needsKey} altPrompt={otherAiPrompt(project, Math.min(progress.current, 3))} />}>
         <div className="stack">
           <section className="card hero-card">
             <Ring done={progress.approved} />

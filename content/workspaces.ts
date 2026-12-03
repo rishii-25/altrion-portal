@@ -59,7 +59,7 @@ const WOKWI = (board: string): Workspace => ({
   guide: 'wokwi',
   steps: [
     `Open wokwi.com, sign in, start a new ${board} project.`,
-    'Add the parts with the blue + button and wire them pin to pin.',
+    'Add the parts with the blue + button and wire them exactly as in “Parts & wiring” above.',
     'Write code in sketch.ino, press ▶ to run, read the Serial Monitor; save and copy the project link for your README.',
   ],
 });
@@ -68,7 +68,7 @@ const TINKERCAD: Workspace = {
   guide: 'tinkercad',
   steps: [
     'Open tinkercad.com/circuits → Create → Circuit, drag in an Arduino Uno and a breadboard.',
-    'Add the parts and wire them; use stand-in parts if one is missing (see Guide).',
+    'Add the parts and wire them exactly as in “Parts & wiring” above (it lists stand-ins for missing parts).',
     'Code → Text, write your sketch, Start Simulation; share the link in your README.',
   ],
 };
@@ -143,7 +143,7 @@ export const WORKSPACES: Record<string, Entry> = {
   },
 
   'rob-line-follower': { yt: 'Arduino', base: TINKERCAD },
-  'rob-obstacle-rover': { yt: 'Arduino', base: WOKWI('Arduino Uno') },
+  'rob-obstacle-rover': { yt: 'Arduino', base: TINKERCAD },
   'rob-ros2-turtle': { yt: 'ROS 2', base: ROS },
   'rob-2link-arm': {
     yt: 'Python robotics',

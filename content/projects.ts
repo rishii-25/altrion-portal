@@ -439,7 +439,7 @@ export const PROJECTS: Project[] = [
     summary: 'Build a robot that follows a black line smoothly using IR sensors and PID control.',
     outcome: 'A robot that follows curves without wobbling, tuned with PID, plus a write-up of the tuning process.',
     tools: ['Arduino (C++)', 'IR sensor array', 'L298N or TB6612 motor driver', 'Tinkercad Circuits for simulation'],
-    setup: 'Kit: Arduino Uno, 2 geared motors with wheels, chassis, 3–5 IR sensors, motor driver, battery. No kit? Do milestones 1–3 in Tinkercad Circuits.',
+    setup: 'Kit: Arduino Uno, 2 geared motors with wheels, chassis, 3–5 IR sensors, motor driver, battery. No kit? The circuit runs in Tinkercad Circuits (photoresistors stand in for IR sensors); each week has a simulation note.',
     resources: [
       { label: 'Arduino documentation', url: 'https://docs.arduino.cc' },
       { label: 'Tinkercad Circuits', url: 'https://www.tinkercad.com/circuits' },
@@ -486,11 +486,11 @@ export const PROJECTS: Project[] = [
     level: 'Beginner',
     summary: 'Build a rover that drives around a room on its own and avoids walls and objects using an ultrasonic sensor.',
     outcome: 'An autonomous rover with a scanning sensor, a decision state machine and a tested set of behaviors.',
-    tools: ['Arduino (C++)', 'HC-SR04 ultrasonic sensor', 'SG90 servo', 'motor driver', 'Wokwi or Tinkercad for simulation'],
-    setup: 'Kit: Arduino, 2-wheel chassis, motor driver, HC-SR04, SG90 servo, battery. No kit? Simulate the sensor and servo logic in Wokwi.',
+    tools: ['Arduino (C++)', 'HC-SR04 ultrasonic sensor', 'SG90 servo', 'L293D or L298N motor driver', 'Tinkercad Circuits for simulation'],
+    setup: 'Kit: Arduino, 2-wheel chassis, motor driver, HC-SR04, SG90 servo, battery. No kit? The whole circuit (motors included) runs in Tinkercad Circuits; each week has a simulation note.',
     resources: [
       { label: 'Arduino documentation', url: 'https://docs.arduino.cc' },
-      { label: 'Wokwi simulator', url: 'https://wokwi.com' },
+      { label: 'Tinkercad Circuits', url: 'https://www.tinkercad.com/circuits' },
     ],
     milestones: [
       {
@@ -631,8 +631,8 @@ export const PROJECTS: Project[] = [
     level: 'Beginner',
     summary: 'Measure temperature and humidity, store readings, and show live values on a web page served by the ESP32 itself.',
     outcome: 'A device that logs sensor data reliably and serves a live dashboard over Wi-Fi.',
-    tools: ['C/C++ (Arduino core or ESP-IDF)', 'ESP32', 'DHT22 or BME280 sensor', 'Wokwi for simulation'],
-    setup: 'Kit: ESP32 board, DHT22 or BME280, breadboard and wires. No kit? The whole project runs in Wokwi.',
+    tools: ['C/C++ (Arduino core or ESP-IDF)', 'ESP32', 'DHT22 sensor (or BME280 on real hardware)', 'Wokwi for simulation'],
+    setup: 'Kit: ESP32 board, DHT22 (or BME280), breadboard and wires. No kit? It runs in Wokwi with a DHT22; Week 3 uses a free cloud dashboard there (see the week’s note).',
     resources: [
       { label: 'ESP32 docs (Espressif)', url: 'https://docs.espressif.com' },
       { label: 'Wokwi ESP32 simulator', url: 'https://wokwi.com' },
@@ -1131,7 +1131,7 @@ export const PROJECTS: Project[] = [
     summary: 'Build firmware the way products are built: several FreeRTOS tasks, queues, mutexes and interrupts, logging to flash and publishing over Wi-Fi, with watchdogs and stack checks.',
     outcome: 'An ESP32 firmware with 4+ concurrent tasks, interrupt-driven input, flash logging, MQTT publishing and documented timing and memory usage.',
     tools: ['ESP32', 'Arduino-ESP32 or ESP-IDF (FreeRTOS)', 'MQTT', 'LittleFS', 'Wokwi (simulation option)'],
-    setup: 'Kit: ESP32 board, any I2C sensor (BME280 or MPU6050), a button and an LED. No kit? Wokwi supports ESP32, these sensors and Wi-Fi.',
+    setup: 'Kit: ESP32 board, any I2C sensor (MPU6050, BMP180 or BME280), a button and an LED. No kit? Wokwi supports the ESP32, MPU6050, BMP180 and Wi-Fi (not the BME280).',
     resources: [
       { label: 'FreeRTOS', url: 'https://www.freertos.org' },
       { label: 'ESP-IDF documentation', url: 'https://docs.espressif.com/projects/esp-idf/' },

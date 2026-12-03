@@ -1,6 +1,7 @@
 // AI first-pass review of a milestone submission.
 // REVIEW_MODE=auto (default): clear passes are approved and clear gaps get feedback automatically;
 //   anything unclear goes to a mentor. REVIEW_MODE=assist: AI only suggests, mentors decide. REVIEW_MODE=off: no AI.
+import { hardwareText } from '@/content/hardware';
 import { getProject } from '@/content/projects';
 import { generateJson } from './ai';
 import { fetchSnapshot } from './github';
@@ -126,7 +127,10 @@ Goal: ${m.goal}
 Tasks:
 ${m.tasks.map((t, i) => `${i + 1}. ${t}`).join('\n')}
 Deliverable: ${m.deliverable}
-
+${hardwareText(project.id, row.milestone_index) ? `
+CIRCUIT CONTEXT (students may simulate instead of using hardware; an accepted simulation alternative counts as doing the task):
+${hardwareText(project.id, row.milestone_index)}
+` : ''}
 STUDENT NOTE (what they say they did):
 """${(row.note || '').slice(0, 1000)}"""
 

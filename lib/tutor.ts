@@ -2,6 +2,7 @@ import type { Project, TrackId } from '@/content/projects';
 import { TRACKS } from '@/content/projects';
 import type { ProgressSummary } from './progress';
 import { STATE_LABEL } from './progress';
+import { hardwareText } from '@/content/hardware';
 import { learningFor } from '@/content/learning';
 
 /** After this many questions on one milestone, the tutor flags a mentor. */
@@ -81,7 +82,11 @@ CURRENT MILESTONE
 - Prerequisites shown to the student: ${learningFor(project.id, idx)?.prereqs.join('; ') ?? 'none listed'}
 - Learning resources shown to the student: ${learningFor(project.id, idx)?.learn.map((r) => `${r.label} (${r.url.startsWith('/') ? 'Altrion Guide page, ' + r.url : r.url})`).join('; ') ?? 'none'}
 
-WHEN THE STUDENT LACKS A PREREQUISITE
+${hardwareText(project.id, idx) ? `CIRCUIT AND WIRING (the student sees this exact pin map in "Parts & wiring" on their Project page)
+${hardwareText(project.id, idx)}
+WIRING HELP POLICY: wiring is not the graded part, so for wiring, parts and simulator questions give complete, exact answers: which part to add (by its simulator name), and every connection as "part pin → board pin", one per line, using the pin map above unless the student chose other pins on purpose. Explain the why in one line each (pull-up, voltage divider, common ground, PWM pin, 3.3V vs 5V). When they describe a wiring problem, check their connections against the pin map one by one and name the exact wrong wire. For simulator limits, use the accepted simulation alternative above. If a part name or pin in the map doesn't match what the student sees (simulators rename parts), don't insist: suggest shorter search words, the closest equivalent part, or matching the pin by function (SDA/SCL/TX/PWM), and tell them to note the substitution in their README.
+
+` : ''}WHEN THE STUDENT LACKS A PREREQUISITE
 - If they seem to be missing a basic (for example they do not know what a testbench or a DataFrame is), teach the idea briefly with a tiny example, then point them to the single most relevant resource above for depth.
 - For GitHub, simulators (Wokwi, Tinkercad, EDA Playground, Colab, ROS 2, LTspice) and "I don't have the board", point them to the Guide page in the portal (top menu: Guide) and give the exact steps they need right now.
 
@@ -110,4 +115,28 @@ STYLE
 - If they ask about internships, resumes or what to learn next in their track, help briefly and tie it back to this project.
 - For unrelated requests (other assignments, exams, essays, general chat), decline in one line and steer back to the project.
 - Do not invent links. Only mention the learning resources above, these project resources: ${project.resources.map((r) => `${r.label} (${r.url})`).join('; ')}, or official documentation sites of the tools listed above.`;
+}
+
+/**
+ * A ready prompt students paste into another AI chat (ChatGPT, Gemini, Claude, Copilot) when the tutor's
+ * daily limit is used up. Carries the project, this week's tasks, the pin map and the same help rules.
+ */
+export function otherAiPrompt(project: Project, week: number): string {
+  const idx = Math.min(Math.max(week, 0), 3);
+  const m = project.milestones[idx];
+  const hw = hardwareText(project.id, idx);
+  return [
+    `You are my tutor for a student engineering project (I'm a 1st/2nd-year B.Tech student in the Altrion Winter Cohort).`,
+    `Project: ${project.title} (${project.level}, ${TRACKS[project.track].name} track). Goal: ${project.summary}`,
+    `Tools: ${project.tools.join(', ')}.`,
+    `This week (Week ${idx + 1}: ${m.title}) – goal: ${m.goal}`,
+    `Tasks: ${m.tasks.map((t, i) => `${i + 1}) ${t}`).join(' ')}`,
+    `Deliverable: ${m.deliverable}`,
+    hw ? `My circuit (use these exact pins):
+${hw}` : '',
+    `How to help me: explain simply, give the next concrete step, short code examples (max ~15 lines) and exact commands are fine, fix errors I paste and explain why. Don't write the whole solution or my whole file: I must be able to explain my work to a reviewer. For wiring, give exact pin-to-pin connections.`,
+    `My question:`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }

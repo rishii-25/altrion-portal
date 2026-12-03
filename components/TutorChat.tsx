@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import KeyForm from './KeyForm';
+import OtherAI from './OtherAI';
 import { Mark } from './Logo';
 import Markdown from './Markdown';
 import { useSplit } from './SplitView';
@@ -14,12 +15,15 @@ export default function TutorChat({
   milestoneTitle,
   initial,
   needsKey = false,
+  altPrompt,
 }: {
   name: string;
   milestoneTitle: string;
   initial: Msg[];
   /** True when the student must connect their own Gemini key before chatting. */
   needsKey?: boolean;
+  /** Ready prompt for another AI app when the daily limit is used up. */
+  altPrompt?: string;
 }) {
   const [locked, setLocked] = useState(needsKey);
   const [messages, setMessages] = useState<Msg[]>(
@@ -164,6 +168,12 @@ export default function TutorChat({
           <p className="small muted">
             Stored encrypted, used only for your chats. <a href="/guide#tutor-key">Step-by-step guide with tips</a>
           </p>
+          {altPrompt && (
+            <div className="tutor-alt">
+              <p className="small muted">Can’t get a key right now (or under 18)? You can still get help:</p>
+              <OtherAI prompt={altPrompt} />
+            </div>
+          )}
         </div>
       ) : (
         <>
@@ -178,10 +188,20 @@ export default function TutorChat({
           )}
         </p>
       )}
+      {error && altPrompt && (
+        <div style={{ margin: '8px 12px 0' }}>
+          <OtherAI prompt={altPrompt} />
+        </div>
+      )}
       {notice && (
         <p className="alert info" role="status" style={{ margin: '8px 12px 0' }}>
           {notice} <a href="/settings#tutor-key" className="tutor-key-link">Open Settings</a>
         </p>
+      )}
+      {altPrompt && !error && (
+        <div className="tutor-alt-row">
+          <OtherAI prompt={altPrompt} compact />
+        </div>
       )}
       <div className="chips" style={{ paddingTop: 10 }}>
         {QUICK.map((q) => (

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import AskTutor from './AskTutor';
 import { learningFor } from '@/content/learning';
+import { hardwareFor } from '@/content/hardware';
 import { workspaceFor, youtubeFor } from '@/content/workspaces';
 import type { Milestone } from '@/content/projects';
 
@@ -40,6 +41,8 @@ export default function WeekFlow({
 }) {
   const learn = learningFor(projectId, week);
   const ws = workspaceFor(projectId, week);
+  const kit = hardwareFor(projectId);
+  const simNote = kit?.simNotes?.[week as 0 | 1 | 2 | 3];
 
   const learnStep = learn && (
     <Step n={1} title={locked ? 'Get ready: learn the basics first' : 'Learn the basics first'}>
@@ -95,6 +98,12 @@ export default function WeekFlow({
             ))}
           </ol>
           <p className="small" style={{ marginTop: 8 }}>
+            {kit && (
+              <>
+                <a href="#parts-wiring">Parts list and pin-by-pin wiring for this project →</a>
+                <br />
+              </>
+            )}
             <Link href={`/guide#${ws.guide}`}>Full setup steps in the Guide →</Link>
           </p>
         </Step>
@@ -109,6 +118,11 @@ export default function WeekFlow({
         <p className="small" style={{ marginTop: 10 }}>
           <strong>Deliverable:</strong> <span className="muted">{m.deliverable}</span>
         </p>
+        {simNote && (
+          <p className="alert info" style={{ marginTop: 10 }}>
+            <b>Simulating without a kit?</b> {simNote} Reviewers accept this.
+          </p>
+        )}
       </Step>
 
       <Step n={4} title="Stuck? Ask the AI tutor the right way">

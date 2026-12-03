@@ -21,6 +21,7 @@ export default function HelpPage() {
         { q: 'It says my account is not approved.', a: <>You’re signed in with a different email from the one on your registration, or you’re not on this cohort’s list yet. Try your other Google account, or email <a href="mailto:altrionhq@gmail.com">altrionhq@gmail.com</a> with your name and registered email.</> },
         { q: 'How do I choose my project?', a: <>After your first sign-in you’ll see the projects for your track. Read the outcome, tools and setup, then pick one. <b>Choose carefully:</b> your choice is final. If you picked the wrong one by mistake, email us before submitting Week 1.</> },
         { q: 'Do I need to buy hardware?', a: <>No. Every project can be done on a laptop with free tools and simulators such as Google Colab, Wokwi, Tinkercad and Icarus Verilog. See the <Link href="/guide">Guide</Link>.</> },
+        { q: 'Which parts do I use and how do I wire them?', a: <>Every embedded, robotics and EV hardware project has a <b>Parts &amp; wiring</b> section on its Project page: the exact part names to search in Wokwi or Tinkercad, a pin-by-pin wiring table, and common mistakes. Real hardware uses the same pins. Still unsure? Tap “Check my wiring” there and the tutor checks your connections one by one. If a task can’t be done in the simulator, the week shows a “Simulating without a kit?” note with what to do instead, and reviewers accept it.</> },
         { q: 'Is it really free?', a: <>Yes. The cohort, reviews and certificate are free. The AI tutor uses your own free Google Gemini key, so it costs you nothing too.</> },
       ],
     },
@@ -30,10 +31,10 @@ export default function HelpPage() {
       items: [
         { q: 'Why do I need my own Gemini key?', a: <>The tutor runs on Google’s Gemini. With your own free key you get your own daily limit instead of sharing one with 250 students. It takes 2 minutes and no card: open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>, click <b>Create API key</b>, copy it, and paste it in the tutor panel.</> },
         { q: 'Is my key safe?', a: <>It’s stored encrypted, used only for your tutor chats, and never shown again (only the last 4 characters). You can remove it anytime in <Link href="/settings">Settings</Link>. Never post it in WhatsApp or on GitHub, and never turn on billing in that Google project.</> },
-        { q: 'It says “free limit reached”.', a: <>Google’s free limit on your key resets daily. Wait a few hours, and put more detail into each message instead of sending many short ones.</> },
+        { q: 'It says “free limit reached”. What now?', a: <>That’s normal: it’s Google’s free daily limit, and it resets. Meanwhile, tap <b>“Limit reached? Use another AI”</b> in the tutor panel: it copies a ready prompt with your project, this week’s tasks and your pin map, so you can keep going in ChatGPT, Gemini, Claude or Copilot. Put more detail into each message to make your daily limit last.</> },
         { q: 'It says my key isn’t valid.', a: <>You probably copied only part of it. Use the copy button next to the key in AI Studio and paste it again. If you deleted the key there, create a new one.</> },
         { q: 'Will the tutor write my code?', a: <>It gives hints, explanations and small examples, and helps you debug, but it won’t hand you the full solution. Mentors may ask you to explain your code, so make sure you understand it.</> },
-        { q: 'I’m under 18. Can I use the tutor?', a: <>Google’s API terms ask users to be 18 or older, so you can’t use the AI tutor with your own key. You can still do the whole project using the Guide, the YouTube links on each week and reviews.</> },
+        { q: 'I’m under 18. Can I use the tutor?', a: <>Google’s API terms ask users to be 18 or older, so you can’t connect your own key. Use <b>“Use another AI”</b> in the tutor panel with an AI app you’re allowed to use, plus the Guide and the YouTube links on each week.</> },
       ],
     },
     {
