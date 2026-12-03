@@ -41,12 +41,31 @@ function studentComment(r: AiReview): string {
   return lines.join('\n').slice(0, 2500);
 }
 
+/**
+ * Rows still waiting for the AI: never claimed, or claimed over 5 minutes ago without a result
+ * (the run was cut off). Used both to find work and to claim it, so two runs never review the same row.
+ */
+function waitingFilter(): string {
+  const stale = new Date(Date.now() - 5 * 60000).toISOString();
+  return `ai_reviewed_at.is.null,and(ai_verdict.is.null,ai_reviewed_at.lt."${stale}")`;
+}
+
 export async function reviewProgress(progressId: number): Promise<ReviewOutcome> {
   if (MODE() === 'off') return { outcome: 'skipped', message: 'AI review is off.' };
   const admin = createSupabaseAdmin();
   const { data: row } = await admin.from('progress').select('*').eq('id', progressId).single();
   if (!row || row.status !== 'submitted') return { outcome: 'skipped', message: 'Nothing to review.' };
   if (row.human_requested) return { outcome: 'needs_human', message: 'The student asked for a mentor review.' };
+
+  // Claim the row so the daily job, the mentor's button and new submissions never review it twice (no double emails).
+  const { data: claimed } = await admin
+    .from('progress')
+    .update({ ai_reviewed_at: new Date().toISOString() })
+    .eq('id', row.id)
+    .eq('status', 'submitted')
+    .or(waitingFilter())
+    .select('id');
+  if (!claimed?.length) return { outcome: 'skipped', message: 'This submission is already being reviewed.' };
 
   const project = getProject(row.project_id);
   const m = project?.milestones[row.milestone_index];
@@ -62,7 +81,7 @@ export async function reviewProgress(progressId: number): Promise<ReviewOutcome>
     const giveUp = tries >= MAX_TRIES;
     await admin
       .from('progress')
-      .update({ ai_verdict: 'unsure', ai_review: { concerns: giveUp ? `${concern} Tried ${tries} times; please review manually.` : `${concern} It will retry automatically.`, retries: tries }, ...(giveUp ? { ai_reviewed_at: now } : {}) })
+      .update({ ai_verdict: giveUp ? 'unsure' : null, ai_review: { concerns: giveUp ? `${concern} Tried ${tries} times; please review manually.` : `${concern} It will retry automatically.`, retries: tries }, ai_reviewed_at: giveUp ? now : null })
       .eq('id', row.id);
     return { outcome: 'needs_human', message: giveUp ? 'A mentor will review this one.' : 'The AI reviewer is busy right now. It will check your work again shortly, or a mentor will review it.' };
   };
@@ -203,7 +222,7 @@ export async function runReviewBacklog(budgetMs: number, max: number, skipId?: n
     .select('id, submitted_at')
     .eq('status', 'submitted')
     .eq('human_requested', false)
-    .is('ai_reviewed_at', null)
+    .or(waitingFilter())
     .lt('submitted_at', new Date(Date.now() - 3 * 60000).toISOString())
     .order('submitted_at', { ascending: true })
     .limit(max + 1);

@@ -81,25 +81,34 @@ label.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weigh
 .topbar .who{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:14px;color:#AEB5CC}
 .topbar .who button{background:transparent;border:1px solid var(--line2);color:#E7EAF4;border-radius:8px;padding:6px 12px;font:14px var(--font-text),sans-serif;cursor:pointer}
 .topbar .who button:hover{border-color:var(--sky)}
+@media (max-width:700px){
+  .topbar-in{gap:6px 12px;min-height:52px;padding:6px 0}
+  .topbar nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -4px}
+  .topbar nav::-webkit-scrollbar{display:none}
+  .topbar nav a{white-space:nowrap;padding:6px 10px;font-size:14px}
+  .topbar .who span{display:none}
+}
 .page{max-width:1240px;margin:0 auto;padding:32px max(4vw,16px) 64px}
 .page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
 .page-head h1{font-size:clamp(26px,3vw,36px)}
 
 /* split view: tutor and work side by side, divider drags */
-.app-split{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.app-split{height:100dvh;display:flex;flex-direction:column;overflow:hidden;overflow:clip}
+/* The split screen never scrolls as a whole: only the project pane and the tutor log scroll. */
+html:has(.app-split),body:has(.app-split){height:100%;overflow:hidden}
 .app-split .topbar{flex:0 0 auto}
 .page-split{flex:1 1 auto;min-height:0}
 .split-wrap{height:100%;display:flex;flex-direction:column}
 .split-tabs{display:none}
 .split{--tutor-w:42%;flex:1;min-height:0;display:flex}
-.split-pane{min-width:0;min-height:0}
+.split-pane{min-width:0;min-height:0;position:relative}
 .split-tutor{flex:0 0 var(--tutor-w);display:flex;padding:12px}
 .split.left .split-tutor{order:0;padding-right:0}
 .split.right .split-tutor{order:2;padding-left:0}
 .split .divider{order:1}
 .split.left .split-main{order:2}
 .split.right .split-main{order:0}
-.split-main{flex:1 1 0;overflow-y:auto;scroll-behavior:smooth}
+.split-main{flex:1 1 0;overflow-y:auto;scroll-behavior:smooth;overscroll-behavior:contain}
 .split-inner{max-width:960px;margin:0 auto;padding:24px clamp(16px,3vw,40px) 64px}
 .split .divider{flex:0 0 14px;cursor:col-resize;position:relative;display:flex;align-items:center;justify-content:center;touch-action:none;outline:none}
 .split .divider::before{content:"";position:absolute;top:12px;bottom:12px;left:6px;width:2px;background:var(--line);border-radius:2px;transition:background .15s}
@@ -159,11 +168,11 @@ label.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weigh
 .pick .badge{align-self:flex-start}
 
 /* tutor */
-.tutor{display:flex;flex-direction:column;width:100%;height:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tutor{position:relative;min-height:0;display:flex;flex-direction:column;width:100%;height:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .with-tutor .tutor{position:sticky;top:16px;height:min(78svh,720px)}
 .tutor-head{background:#050813;color:#fff;padding:12px 14px 12px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
 .tutor-head small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4}
-.tutor-log{flex:1;overflow-y:auto;padding:20px clamp(14px,2vw,24px);display:flex;flex-direction:column;gap:14px;background:var(--bg)}
+.tutor-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px clamp(14px,2vw,24px);display:flex;flex-direction:column;gap:14px;background:var(--bg)}
 .msg{max-width:min(88%,720px);padding:11px 15px;border-radius:14px;font-size:15.5px;line-height:1.6;overflow-wrap:anywhere}
 .msg.user{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
 .msg.assistant{align-self:flex-start;background:var(--surface2);border:1px solid var(--line);border-bottom-left-radius:4px;color:var(--text)}

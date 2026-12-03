@@ -195,7 +195,7 @@ export default function TutorChat({
           send(text);
         }}
       >
-        <label htmlFor="tutor-input" style={{ position: 'absolute', left: -9999 }}>Message the tutor</label>
+        <label htmlFor="tutor-input" className="sr-only">Message the tutor</label>
         <textarea
           ref={inputRef}
           id="tutor-input"
