@@ -6,6 +6,7 @@ import Shell from '@/components/Shell';
 import SplitView from '@/components/SplitView';
 import DeadlineCard from '@/components/DeadlineCard';
 import GettingStarted from '@/components/GettingStarted';
+import SupportCard from '@/components/SupportCard';
 import TutorChat from '@/components/TutorChat';
 import { otherAiPrompt } from '@/lib/tutor';
 import { FREE_MESSAGES, hasWorkingKey } from '@/lib/own-key';
@@ -58,6 +59,7 @@ export default async function Dashboard() {
 
           <GettingStarted keyConnected={keyOk} week1Submitted={progress.rows.length > 0} />
           <DeadlineCard approved={progress.approved} complete={progress.complete} />
+          <SupportCard />
 
           {nudges.length > 0 && (
             <section className="stack" aria-label="Messages from your tutor">

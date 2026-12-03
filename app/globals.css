@@ -598,3 +598,30 @@ a.pick[aria-current]{border-color:#60A5FA}
 .tutor-gate{overflow-y:auto;min-height:0;flex:0 1 auto;max-height:78%}
 
 .hw-fallback{margin-top:8px;padding:14px 16px;border-radius:12px;border:1px dashed var(--line2);background:rgba(250,204,21,.05)}
+
+/* support card */
+.sup-card{display:grid;gap:10px}
+.sup-live{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.sup-live > div{flex:1 1 240px;min-width:0}
+.sup-dot{width:12px;height:12px;border-radius:50%;background:#EF4444;margin-top:6px;box-shadow:0 0 0 4px rgba(239,68,68,.2);flex:0 0 auto}
+.sup-title{font:700 17px var(--font-display),sans-serif;color:#fff}
+.sup-help{border-top:1px solid var(--line);padding-top:10px}
+
+/* interview prep */
+.iv-lock{margin-bottom:0}
+.iv-ghost{display:grid;gap:16px;opacity:.5;pointer-events:none;user-select:none}
+.iv-blur{filter:blur(5px)}
+.iv-h{font-size:20px;margin-bottom:10px}
+.iv-pitch{font-size:17px;line-height:1.65;color:var(--text);padding:12px 16px;border-left:3px solid #60A5FA;background:rgba(37,99,235,.08);border-radius:0 10px 10px 0}
+.iv-built{margin:10px 0 0;padding-left:18px;display:grid;gap:4px;color:var(--muted);font-size:14.5px}
+.iv-bullets{margin:8px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.6}
+.iv-qs{margin:0;padding-left:22px;display:grid;gap:12px}
+.iv-q{font-weight:600;color:var(--text);line-height:1.5}
+.iv-tip{font-size:14px;color:var(--faint);margin-top:2px}
+.iv-flow{margin:0;padding-left:20px;display:grid;gap:8px}
+.iv-flow li{display:grid;gap:2px}
+.iv-unlocked{display:flex;gap:12px;align-items:center;padding:14px 16px;margin-bottom:14px;border-radius:12px;background:linear-gradient(90deg,rgba(34,197,94,.14),rgba(37,99,235,.12));border:1px solid rgba(74,222,128,.35);color:var(--text);text-decoration:none}
+.iv-unlocked:hover{border-color:#4ADE80}
+.iv-go{margin-left:auto;font-weight:700;color:#86EFAC;white-space:nowrap}
+.mock{display:grid;gap:10px;justify-items:start}
+.mock details{width:100%}

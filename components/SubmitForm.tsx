@@ -31,7 +31,7 @@ export default function SubmitForm({ index, resubmit }: { index: number; resubmi
     fetch('/api/review', { method: 'POST' })
       .then((r) => r.json())
       .then((d: Review) => setReview(d))
-      .catch(() => setReview({ outcome: 'needs_human', message: 'Your submission is saved. A mentor will review it.' }))
+      .catch(() => setReview({ outcome: 'needs_human', message: 'Your submission is saved. It will be reviewed within 24 hours.' }))
       .finally(() => {
         setReviewing(false);
         router.refresh();
@@ -49,7 +49,7 @@ export default function SubmitForm({ index, resubmit }: { index: number; resubmi
         What did you do and learn?
         <textarea className="textarea" id={`note-${index}`} name="note" placeholder="I built…, the hardest part was…, I fixed it by…" required minLength={20} />
       </label>
-      <p className="small muted">An AI reviewer checks your GitHub against this week’s tasks within a minute. Make sure the repository is Public.</p>
+      <p className="small muted">An AI reviewer checks your GitHub against this week’s tasks first. Approval can take up to 24 hours (Week 4 always goes to a mentor). Make sure the repository is Public. Not reviewed after 24 hours? Email <a href="mailto:altrionhq@gmail.com">altrionhq@gmail.com</a>.</p>
       <div><Btn resubmit={resubmit} busy={reviewing} /></div>
       {state.error && <p className="alert bad" role="alert">{state.error}</p>}
       {reviewing && (
@@ -62,8 +62,8 @@ export default function SubmitForm({ index, resubmit }: { index: number; resubmi
       {review && (review.outcome === 'needs_human' || review.outcome === 'skipped') && (
         <p className="alert info" role="status">
           {index === 3
-            ? 'Submitted. Your final week gets a quick AI check and then a mentor review before your certificate is issued. You’ll get an email.'
-            : 'Submitted. A mentor will review this week; you’ll get an email when it’s done.'}
+            ? 'Submitted. Your final week gets a quick AI check and then a mentor review before your certificate unlocks. Please allow up to 24 hours; you’ll get an email. Not reviewed after 24 hours? Email altrionhq@gmail.com.'
+            : 'Submitted. Please allow up to 24 hours for approval; you’ll get an email when it’s done. Not reviewed after 24 hours? Email altrionhq@gmail.com.'}
         </p>
       )}
     </form>

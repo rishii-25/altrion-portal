@@ -177,8 +177,8 @@ ${filesText}`;
     user_id: row.user_id,
     message:
       row.milestone_index === 3
-        ? 'Your final week passed the AI check and is now with a mentor for the final review. Your certificate is issued once they approve it.'
-        : `Week ${row.milestone_index + 1} is with a mentor for review. You'll get an email when it's done.`,
+        ? 'Your final week passed the AI check and is now with a mentor for the final review (allow up to 24 hours). Your certificate unlocks once they approve it.'
+        : `Week ${row.milestone_index + 1} is with a mentor for review. Please allow up to 24 hours; you'll get an email when it's done. Not reviewed after 24 hours? Email altrionhq@gmail.com.`,
   });
   return { outcome: 'needs_human', message: 'A mentor will review this one.' };
 }

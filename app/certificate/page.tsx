@@ -60,6 +60,11 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
               Anyone, recruiters included, can check it at <a href={verify}>{verify.replace('https://', '')}</a> or by scanning the QR code. We’ve emailed you a copy of the link.
             </p>
           </div>
+          <Link className="iv-unlocked noprint" href="/interview">
+            <span aria-hidden="true">🎓</span>
+            <span><b>Interview prep unlocked.</b> Your pitch, resume points and interview questions for {project.title} are ready.</span>
+            <span className="iv-go">Open →</span>
+          </Link>
           <CertActions addUrl={linkedInAddUrl(cert, title)} postUrl={linkedInPostUrl(postText)} postText={postText} />
           <CertificateView cert={cert} qr={await qrSvg(verify)} />
           <p className="noprint small muted" style={{ textAlign: 'center', marginTop: 12 }}>
@@ -134,7 +139,7 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
           <div className="cert-lock-text">
             <h1 id="lock-title" className="cert-lock-title">Complete all 4 weeks to unlock your certificate</h1>
             <p className="cert-lock-sub">
-              {progress.approved} of 4 weeks approved. Once Week 4 is approved, you’ll enter your name and claim this certificate for <b>{project.title}</b>.
+              {progress.approved} of 4 weeks approved. Once Week 4 is approved, you’ll enter your name and claim this certificate for <b>{project.title}</b>, and unlock your <b>Interview prep pack</b>.
             </p>
             <ol className="cert-lock-steps">
               {project.milestones.map((m, i) => (

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import PublicShell from '@/components/PublicShell';
+import { doubtSession } from '@/lib/community';
 import { cohortStart, dueEnd, finalDeadline, fmtDate } from '@/lib/schedule';
 
 export const metadata = { title: 'FAQ · Altrion', description: 'Answers to common questions about Altrion Winter Cohort 01: sign-in, the AI tutor, weekly submissions, reviews, deadlines and certificates.' };
@@ -44,7 +45,7 @@ export default function HelpPage() {
       items: [
         { q: 'What do I submit each week?', a: <>A link to that week’s folder in your <b>public</b> GitHub repo (for example <code>github.com/you/project/tree/main/week1</code>) and a short note on what you did. The <Link href="/guide#github">GitHub guide</Link> shows how, even without installing Git.</> },
         { q: 'How should I organise my repo?', a: <>One repo for the project, one folder per week: <code>week1</code>, <code>week2</code>, <code>week3</code>, <code>week4</code>. Put code, notebooks, screenshots and waveforms in the week’s folder, and a short README describing results.</> },
-        { q: 'Who reviews my work and how long does it take?', a: <>An AI reviewer checks your files first, usually within minutes. Anything unclear goes to a mentor. Week 4 is always approved by a mentor, because it issues your certificate. You get an email when it’s reviewed.</> },
+        { q: 'Who reviews my work and how long does it take?', a: <>An AI reviewer checks your files first; anything unclear goes to a mentor, and Week 4 is always approved by a mentor because it unlocks your certificate. <b>Please allow up to 24 hours for approval.</b> You get an email when it’s reviewed. Not reviewed after 24 hours? Email <a href="mailto:altrionhq@gmail.com">altrionhq@gmail.com</a> with your name, project and week.</> },
         { q: 'My week came back with “changes requested”.', a: <>Read the feedback on your Project page, fix those points in the same folder, commit, and submit the same link again. There’s no limit on resubmissions.</> },
         { q: 'Can I work ahead?', a: <>Yes. The next week unlocks as soon as the current one is approved, so you can finish faster than the weekly dates.</> },
         { q: 'Can I copy from someone or from the internet?', a: <>Learning from tutorials is fine; submitting someone else’s work is not. Reused links and work that looks copied are flagged for a mentor, don’t count, and can lead to a revoked certificate.</> },
@@ -73,7 +74,8 @@ export default function HelpPage() {
       id: 'contact',
       title: 'Still stuck?',
       items: [
-        { q: 'How do I get help?', a: <>For project questions, ask the AI tutor first. For anything about your account, reviews or certificate, email <a href="mailto:altrionhq@gmail.com">altrionhq@gmail.com</a> with your registered email and a screenshot. Announcements come in the WhatsApp group.</> },
+        { q: 'Is there live help?', a: <>Yes: a <b>doubt session every week in the Altrion WhatsApp group</b>. {doubtSession().when} Post your errors with a screenshot, wiring doubts and review questions during the session. The group link is on your dashboard.</> },
+        { q: 'How do I get help?', a: <>For project questions, ask the AI tutor first, or bring it to the weekly doubt session. For anything else (sign-in, a review not done after 24 hours, your certificate, or anything not working), email <a href="mailto:altrionhq@gmail.com">altrionhq@gmail.com</a> with your registered email, your project and a screenshot. Announcements come in the WhatsApp group.</> },
       ],
     },
   ];
