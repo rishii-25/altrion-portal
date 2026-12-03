@@ -12,6 +12,7 @@ const MESSAGES: Record<string, { cls: string; text: string }> = {
   saved: { cls: 'ok', text: 'Saved. They can now sign in with that email.' },
   invalid: { cls: 'bad', text: 'Check the email address and role.' },
   track: { cls: 'bad', text: 'Students need a track.' },
+  file: { cls: 'bad', text: 'That file is too large. Upload a CSV under 2 MB.' },
 };
 
 export default async function AdminPage({ searchParams }: { searchParams: { saved?: string; error?: string; bulk?: string; skipped?: string } }) {
@@ -82,13 +83,18 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
         <section className="card">
           <h2 style={{ fontSize: 20, marginBottom: 6 }}>Approve many students at once</h2>
           <p className="muted small" style={{ marginBottom: 14 }}>
-            In the responses Google Sheet, select the full rows of the students to approve, copy them (Ctrl + C) and paste here.
-            Each row needs the student's Gmail and track. Existing students are updated, not duplicated.
+            Upload a CSV file with columns <b>Name, Email, Track</b> (Track: Machine Learning, VLSI, Robotics, Embedded Systems or Electric Vehicles),
+            or paste rows copied from the responses sheet. Existing students are updated, not duplicated.
           </p>
           <form action={bulkAllowlist} className="stack" style={{ gap: 12 }}>
+            <label className="field" htmlFor="bulk-file">
+              CSV file
+              <input className="input" id="bulk-file" name="file" type="file" accept=".csv,text/csv" style={{ paddingTop: 10 }} />
+            </label>
+            <p className="small muted">From Google Sheets or Excel: File → Download / Save as → CSV.</p>
             <label className="field" htmlFor="bulk-rows">
-              Rows from the responses sheet
-              <textarea className="textarea" id="bulk-rows" name="rows" rows={6} required placeholder="Paste rows here" style={{ fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 13 }} />
+              Or paste rows
+              <textarea className="textarea" id="bulk-rows" name="rows" rows={4} placeholder="Paste rows here" style={{ fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 13 }} />
             </label>
             <div><button className="btn btn-primary" type="submit">Approve all</button></div>
           </form>
