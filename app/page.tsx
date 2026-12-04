@@ -35,7 +35,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
           </p>
         </details>
         <p className="small muted login-legal">
-          By signing in you agree to our <Link href="/privacy">privacy policy and cohort rules</Link>. New here? Read the <Link href="/help">FAQ</Link>.
+          By signing in you agree to our <Link href="/privacy">privacy policy and cohort rules</Link>. New here? Read the <Link href="/help">FAQ</Link> or download the <a href="/altrion-student-guide.pdf" target="_blank" rel="noreferrer">student guide (PDF)</a>.
         </p>
       </section>
     </main>

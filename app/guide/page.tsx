@@ -43,6 +43,7 @@ export default async function GuidePage() {
             Everything you need around your project: how to put work on GitHub and submit it, and how to use free simulators when you don’t have a board.
             Stuck on a step? Ask the AI tutor on your project page, for example “How do I upload my Colab notebook to GitHub?”
           </p>
+          <p style={{ marginTop: 8 }}><a href="/altrion-student-guide.pdf" target="_blank" rel="noreferrer">Download the student guide (PDF)</a>: sign-in, AI tutor key and weekly submission, with screenshots.</p>
         </header>
 
         <nav className="guide-toc card" aria-label="On this page">

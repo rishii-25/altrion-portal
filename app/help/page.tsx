@@ -85,7 +85,7 @@ export default function HelpPage() {
     <PublicShell>
       <section>
         <h1 className="rv-title">Frequently asked questions</h1>
-        <p className="muted" style={{ marginTop: 6, maxWidth: 680 }}>Everything about Winter Cohort 01 in one place. Final deadline: <b>{final}, 11:59 pm</b>.</p>
+        <p className="muted" style={{ marginTop: 6, maxWidth: 680 }}>Everything about Winter Cohort 01 in one place. Final deadline: <b>{final}, 11:59 pm</b>. New to the portal? <a href="/altrion-student-guide.pdf" target="_blank" rel="noreferrer">Download the student guide (PDF)</a> with screenshots.</p>
         <nav className="faq-toc" aria-label="Sections">
           {SECTIONS.map((s) => (
             <a key={s.id} href={`#${s.id}`}>{s.title}</a>
