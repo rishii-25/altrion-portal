@@ -144,7 +144,9 @@ export default function WeekFlow({
 }
 
 /** Step 5, shown above the submit form. */
-export function SubmitHelp({ week }: { week: number }) {
+export function SubmitHelp({ week, projectId }: { week: number; projectId?: string }) {
+  const gds = projectId === 'vlsi-rtl-to-gds';
+  const sim = projectId === 'vlsi-apb-verification';
   return (
     <div className="wstep submit-help" id={`submit-week-${week + 1}`}>
       <div className="wstep-h">
@@ -153,13 +155,24 @@ export function SubmitHelp({ week }: { week: number }) {
       </div>
       <div className="wstep-b">
         <ol className="steps-list">
-          <li>
-            Put this week’s files (code, notebook, screenshots, waveforms) in a folder named <code>week{week + 1}</code>.
-          </li>
-          <li>
-            On GitHub, open your project repository → <b>Add file</b> → <b>Upload files</b> → drag the folder in → <b>Commit changes</b>.
-          </li>
-          <li>Open that folder on GitHub, copy the link from the address bar, paste it below, write what you did and learned, and submit.</li>
+          {gds ? (
+            <>
+              <li>Commit your changes to your Tiny Tapeout repo and add <code>docs/week{week + 1}.md</code> with this week’s results and screenshots.</li>
+              <li>Wait for the <b>Actions</b> tab to finish. The reviewer checks your test and gds results automatically, so make sure the ones this week needs are green.</li>
+              <li>Copy your repository’s main page link (github.com/you/your-repo), paste it below, write what you did and learned, and submit.</li>
+            </>
+          ) : (
+            <>
+              <li>
+                Put this week’s files (code, notebook, screenshots, waveforms) in a folder named <code>week{week + 1}</code>.
+                {sim && <> Include the simulation log as <code>log.txt</code>: the reviewer can’t open EDA Playground, so the log is your proof.</>}
+              </li>
+              <li>
+                On GitHub, open your project repository → <b>Add file</b> → <b>Upload files</b> → drag the folder in → <b>Commit changes</b>.
+              </li>
+              <li>Open that folder on GitHub, copy the link from the address bar, paste it below, write what you did and learned, and submit.</li>
+            </>
+          )}
         </ol>
         <div className="submit-links">
           <Link className="btn btn-line btn-sm" href="/guide#github">

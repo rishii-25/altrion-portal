@@ -132,7 +132,7 @@ export default async function ProjectPage() {
                     )}
                     {(s === 'current' || s === 'changes_requested') && (
                       <>
-                        <SubmitHelp week={i} />
+                        <SubmitHelp week={i} projectId={project.id} />
                         <SubmitForm index={i} resubmit={s === 'changes_requested'} />
                       </>
                     )}

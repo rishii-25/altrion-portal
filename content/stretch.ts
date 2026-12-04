@@ -71,7 +71,7 @@ export const STRETCH: Record<string, string[]> = {
     'Run a regression script over 20 seeds and merge the coverage results',
   ],
   'vlsi-rtl-to-gds': [
-    'Harden your RISC-V or FIFO block instead of a small one and compare area and slack',
+    'Harden a bigger block (your FIFO or mini CPU) with tiles set to 1x2 or 2x2 in info.yaml, and compare area and slack with your small design',
     'Run the flow locally with LibreLane and try two different utilisation or clock settings',
     'Open the GDS in KLayout and identify one standard cell’s transistors and layers',
   ],

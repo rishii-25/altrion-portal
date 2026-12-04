@@ -2,13 +2,15 @@
 // Public repositories only. Set GITHUB_TOKEN (a token with no extra permissions) to raise the API limit.
 
 export type RepoFile = { path: string; content: string; truncated: boolean };
+/** Latest GitHub Actions run of each workflow on the submitted branch (e.g. test, gds, precheck). */
+export type Check = { name: string; status: string; conclusion: string | null; when: string };
 export type Snapshot =
-  | { ok: true; repo: string; ref: string; scope: string; files: RepoFile[]; otherFiles: string[]; totalFiles: number }
+  | { ok: true; repo: string; ref: string; scope: string; files: RepoFile[]; otherFiles: string[]; totalFiles: number; checks: Check[] }
   | { ok: false; reason: 'bad_link' | 'not_found' | 'empty' | 'error'; message: string };
 
-const TEXT_EXT = /\.(v|sv|vh|svh|py|ipynb|ino|c|h|cpp|hpp|cc|md|txt|json|ya?ml|xml|launch|urdf|xacro|sdf|world|asc|cir|sp|net|m|js|ts|tsx|html|css|sh|cfg|ini|toml|cmake|mk|ld|s|asm|hex|csv|dbc)$/i;
+const TEXT_EXT = /\.(v|sv|vh|svh|py|ipynb|ino|c|h|cpp|hpp|cc|md|txt|json|ya?ml|xml|launch|urdf|xacro|sdf|world|asc|cir|sp|net|m|js|ts|tsx|html|css|sh|cfg|ini|toml|cmake|mk|ld|s|asm|hex|csv|dbc|log|rpt)$/i;
 const SKIP_DIR = /(^|\/)(node_modules|\.git|__pycache__|\.ipynb_checkpoints|venv|\.venv|build|install|log|dist|\.pio)\//i;
-const PRIORITY = [/readme/i, /\.(v|sv|py|ipynb|ino|c|cpp|h|asm|asc|launch|urdf)$/i, /\.(md|txt|ya?ml|json|xml|cir|sp|m)$/i];
+const PRIORITY = [/readme/i, /\.(v|sv|py|ipynb|ino|c|cpp|h|asm|asc|launch|urdf)$/i, /\.(md|txt|log|rpt|ya?ml|json|xml|cir|sp|m)$/i];
 const MAX_FILES = 25;
 const PER_FILE = 9000;
 const TOTAL = 80000;
@@ -116,11 +118,28 @@ export async function fetchSnapshot(url: string): Promise<Snapshot> {
       total += content.length;
       files.push({ path: f.path, content, truncated });
     }
+    const checks = await fetchChecks(base, ref);
     const included = new Set(files.map((f) => f.path));
     const otherFiles = inScope.filter((f) => !included.has(f.path)).map((f) => f.path).slice(0, 80);
-    return { ok: true, repo: `${p.owner}/${p.repo}`, ref, scope: scope || '(whole repository)', files, otherFiles, totalFiles: inScope.length };
+    return { ok: true, repo: `${p.owner}/${p.repo}`, ref, scope: scope || '(whole repository)', files, otherFiles, totalFiles: inScope.length, checks };
   } catch (e) {
     return { ok: false, reason: 'error', message: e instanceof Error ? e.message : 'Could not reach GitHub.' };
+  }
+}
+
+/** Latest run per workflow on this branch. Empty when the repo has no Actions or GitHub can't be reached. */
+async function fetchChecks(base: string, ref: string): Promise<Check[]> {
+  try {
+    const r = await getJson(`${base}/actions/runs?branch=${encodeURIComponent(ref)}&per_page=30`);
+    const runs: { name?: string; status?: string; conclusion?: string | null; created_at?: string }[] = r.data?.workflow_runs ?? [];
+    const seen = new Map<string, Check>();
+    for (const run of runs) {
+      const name = run.name || 'workflow';
+      if (!seen.has(name)) seen.set(name, { name, status: run.status || 'unknown', conclusion: run.conclusion ?? null, when: (run.created_at || '').slice(0, 10) });
+    }
+    return Array.from(seen.values()).slice(0, 8);
+  } catch {
+    return [];
   }
 }
 
