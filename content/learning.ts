@@ -75,6 +75,24 @@ export const R = {
   cummings: { label: 'Cummings: Asynchronous FIFO design (paper)', url: 'http://www.sunburst-design.com/papers/CummingsSNUG2002SJ_FIFO1.pdf', kind: 'Article' },
   riscv_spec: { label: 'RISC-V specifications', url: 'https://riscv.org/specifications/', kind: 'Docs' },
   rars: { label: 'RARS: RISC-V assembler and simulator', url: 'https://github.com/TheThirdOne/rars', kind: 'Tool' },
+  sv_tut: { label: 'ChipVerify: SystemVerilog tutorial', url: 'https://www.chipverify.com/systemverilog/systemverilog-tutorial', kind: 'Course' },
+  sv_class: { label: 'ChipVerify: SystemVerilog classes', url: 'https://www.chipverify.com/systemverilog/systemverilog-class', kind: 'Article' },
+  sv_rand: { label: 'ChipVerify: randomization and constraints', url: 'https://www.chipverify.com/systemverilog/systemverilog-randomization', kind: 'Article' },
+  sv_cov: { label: 'ChipVerify: functional coverage', url: 'https://www.chipverify.com/systemverilog/systemverilog-functional-coverage', kind: 'Article' },
+  sv_sva: { label: 'ChipVerify: SystemVerilog assertions', url: 'https://www.chipverify.com/systemverilog/systemverilog-assertions', kind: 'Article' },
+  uvm_tut: { label: 'ChipVerify: UVM tutorial', url: 'https://www.chipverify.com/uvm/uvm-tutorial', kind: 'Course' },
+  apb_spec: { label: 'Arm: AMBA APB specification', url: 'https://developer.arm.com/documentation/ihi0024/latest/', kind: 'Docs' },
+  edap_docs: { label: 'EDA Playground documentation', url: 'https://eda-playground.readthedocs.io/en/latest/', kind: 'Docs' },
+  verif_academy: { label: 'Verification Academy (free courses, sign-up)', url: 'https://verificationacademy.com', kind: 'Course' },
+  tt_template: { label: 'Tiny Tapeout Verilog template', url: 'https://github.com/TinyTapeout/ttsky-verilog-template', kind: 'Tool' },
+  tt_hdl: { label: 'Tiny Tapeout: HDL guide', url: 'https://tinytapeout.com/hdl/', kind: 'Guide' },
+  tt_test: { label: 'Tiny Tapeout: testing with cocotb', url: 'https://tinytapeout.com/hdl/testing/', kind: 'Docs' },
+  tt_gds: { label: 'Tiny Tapeout: create your GDS (reading the results)', url: 'https://tinytapeout.com/guides/workshop/create-your-gds/', kind: 'Guide' },
+  tt_local: { label: 'Tiny Tapeout: harden locally (optional)', url: 'https://tinytapeout.com/guides/local-hardening/', kind: 'Guide' },
+  cocotb: { label: 'cocotb documentation', url: 'https://docs.cocotb.org/en/stable/', kind: 'Docs' },
+  librelane: { label: 'LibreLane: getting started', url: 'https://librelane.readthedocs.io/en/latest/getting_started/newcomers/index.html', kind: 'Docs' },
+  ll_timing: { label: 'LibreLane: achieving timing closure', url: 'https://librelane.readthedocs.io/en/latest/usage/timing_closure/index.html', kind: 'Docs' },
+  klayout: { label: 'KLayout (layout viewer)', url: 'https://www.klayout.de', kind: 'Tool' },
 
   // ---- Robotics
   arduino_docs: { label: 'Arduino documentation', url: 'https://docs.arduino.cc', kind: 'Docs' },
@@ -220,6 +238,18 @@ export const LEARNING: Record<string, WeekGuide[]> = {
     W(['Decoding opcode/funct3/funct7', 'Control signal tables'], ['riscv_spec', 'nand2tetris']),
     W(['Single-cycle datapaths', 'Writing RISC-V assembly and dumping machine code in RARS'], ['rars', 'riscv_spec', 'gtkwave']),
     W(['Comparing against a reference simulator', 'Synthesis cell counts'], ['rars', 'yosys', 'g_github']),
+  ],
+  'vlsi-apb-verification': [
+    W(['Verilog RTL and testbenches (any VLSI Beginner project level)', 'Read/write handshakes', 'What a register map is'], ['apb_spec', 'sv_tut', 'g_verilog', 'edap_docs']),
+    W(['SystemVerilog classes, objects and handles', 'Interfaces, clocking blocks and virtual interfaces', 'Mailboxes and fork/join'], ['sv_class', 'sv_tut', 'verif_academy']),
+    W(['rand, randc and constraint blocks', 'Covergroups, coverpoints and crosses', 'Immediate vs concurrent assertions'], ['sv_rand', 'sv_cov', 'sv_sva']),
+    W(['UVM components: sequence item, sequence, driver, monitor, agent, env, test', 'UVM phases and objections', 'uvm_config_db and the factory'], ['uvm_tut', 'verif_academy', 'g_github']),
+  ],
+  'vlsi-rtl-to-gds': [
+    W(['Synthesizable Verilog with a synchronous reset', 'Basic Python (functions, async/await is explained in cocotb docs)', 'Git basics: commit and push'], ['tt_hdl', 'tt_test', 'cocotb', 'tt_template', 'g_github']),
+    W(['What synthesis, placement, clock-tree synthesis and routing do', 'Standard cells and a PDK', 'DRC and LVS in one line each'], ['tt_gds', 'librelane', 'sky130']),
+    W(['Setup and hold time', 'Slack and the critical path', 'Pipelining to shorten a path'], ['sta_wiki', 'll_timing', 'librelane']),
+    W(['Gate-level simulation and why X values appear', 'Writing a results-driven README'], ['tt_test', 'klayout', 'tt_local', 'g_github']),
   ],
 
   // ================= Robotics =================

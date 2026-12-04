@@ -12,6 +12,8 @@ import SetupKit from '@/components/SetupKit';
 import WiringKit from '@/components/WiringKit';
 import { setupFor } from '@/content/setup';
 import { hardwareFor } from '@/content/hardware';
+import { stretchFor } from '@/content/stretch';
+import { careerFor } from '@/content/careers';
 import Link from 'next/link';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
@@ -36,6 +38,8 @@ export default async function ProjectPage() {
   const idx = Math.min(progress.current, 3);
   const kit = hardwareFor(project.id);
   const setup = setupFor(project.id);
+  const stretch = stretchFor(project.id);
+  const career = careerFor(project.track);
 
   return (
     <Shell profile={profile} active="/project" split>
@@ -65,6 +69,20 @@ export default async function ProjectPage() {
                 ))}
               </span>
             </div>
+            {stretch.length > 0 && (
+              <details className="stretch">
+                <summary>Go further (optional): extras if you finish early</summary>
+                <ul>
+                  {stretch.map((x) => <li key={x}>{x}</li>)}
+                </ul>
+                <p className="small muted">Never needed for approval. If you do one, show it in your README with evidence; reviewers can credit it in your score.</p>
+              </details>
+            )}
+            {career && (
+              <p className="small" style={{ marginTop: 12 }}>
+                Where this leads: <Link href={`/guide#career-${project.track}`}>{career.short}</Link>
+              </p>
+            )}
           </section>
           {kit && <WiringKit kit={kit} open={progress.current === 0} />}
           {!kit && setup && <SetupKit kit={setup} open={progress.current === 0} />}

@@ -1,4 +1,4 @@
-// Altrion project catalog: 4 tracks x 6 projects (2 Beginner, 2 Intermediate, 2 Advanced) x 4 weekly milestones.
+// Altrion project catalog: 2 Beginner, 2 Intermediate and 2+ Advanced projects per track, each with 4 weekly milestones.
 // Edit freely: the portal, the tutor and the mentor view all read from this file.
 
 export type TrackId = 'ml' | 'vlsi' | 'robotics' | 'embedded' | 'ev';
@@ -1018,6 +1018,147 @@ export const PROJECTS: Project[] = [
         deliverable: 'Public repo, comparison results, synthesis report and demo video.',
         concepts: ['Reference-model verification', 'ISA compliance thinking', 'Documentation'],
         pitfalls: ['Testing only programs that happen to work', 'Claiming instructions you never tested'],
+      },
+    ],
+  },
+
+  {
+    id: 'vlsi-apb-verification',
+    track: 'vlsi',
+    title: 'Verify an APB Peripheral with SystemVerilog and UVM',
+    level: 'Advanced',
+    summary: 'Design a small AMBA APB register block and verify it the way design-verification (DV) engineers do: a class-based SystemVerilog testbench, constrained-random tests, functional coverage, assertions, and finally a small UVM environment.',
+    outcome: 'An APB slave with a documented register map, a layered SystemVerilog testbench, random regressions with coverage numbers, SVA assertions, a minimal UVM test bench that catches injected bugs, and a verification report.',
+    tools: ['SystemVerilog', 'UVM 1.2', 'EDA Playground with Aldec Riviera-PRO (free, Google login)', 'EPWave'],
+    setup: 'Browser only: EDA Playground with a Google login (Riviera-PRO supports classes, randomization, coverage, assertions and UVM). Best after a Verilog project such as the ALU, FSM or FIFO.',
+    resources: [
+      { label: 'ChipVerify: SystemVerilog tutorial', url: 'https://www.chipverify.com/systemverilog/systemverilog-tutorial' },
+      { label: 'ChipVerify: UVM tutorial', url: 'https://www.chipverify.com/uvm/uvm-tutorial' },
+      { label: 'Arm: AMBA APB protocol specification', url: 'https://developer.arm.com/documentation/ihi0024/latest/' },
+      { label: 'EDA Playground documentation', url: 'https://eda-playground.readthedocs.io/en/latest/' },
+    ],
+    milestones: [
+      {
+        title: 'APB slave and the verification plan',
+        goal: 'Build the design under test and write down what “correct” means before testing it.',
+        tasks: [
+          'Read the APB protocol: setup and access phases, PSEL, PENABLE, PWRITE, PREADY and PSLVERR',
+          'Design an APB slave with 4 registers: CTRL (read/write), STATUS (read-only), DATA (read/write) and IRQ (write-1-to-clear), with PSLVERR for unmapped addresses',
+          'Write a verification plan in the README: each feature, how you will check it, and what you will cover',
+          'Run a directed test that writes and reads back every register, and look at the waveform',
+        ],
+        deliverable: 'APB slave RTL, register map table, verification plan and a waveform of a write followed by a read.',
+        concepts: ['AMBA APB protocol', 'Register maps and access types', 'Verification plans'],
+        pitfalls: ['Capturing PWDATA in the setup phase instead of the access phase', 'Forgetting read-only and write-1-to-clear behaviour', 'Writing tests before deciding what to check'],
+      },
+      {
+        title: 'Class-based testbench',
+        goal: 'Build a reusable, layered testbench out of SystemVerilog classes.',
+        tasks: [
+          'Write an APB interface with a clocking block',
+          'Write a transaction class, a driver that drives APB through a virtual interface, and a monitor that rebuilds transactions from the pins',
+          'Write a scoreboard with its own register model that predicts every read',
+          'Connect them with mailboxes in an environment class and run your directed sequence, ending with PASS or FAIL and an error count',
+        ],
+        deliverable: 'Testbench files (interface, transaction, driver, monitor, scoreboard, environment) and a passing log.',
+        concepts: ['Classes and objects', 'Interfaces, clocking blocks and virtual interfaces', 'Mailboxes', 'Transaction-level modelling'],
+        pitfalls: ['Driving and sampling on the same clock edge, causing races (use the clocking block)', 'A scoreboard that copies the RTL logic, so it shares its bugs', 'Monitor that reads data in the wrong phase'],
+      },
+      {
+        title: 'Random tests, coverage and assertions',
+        goal: 'Let randomness find the bugs you did not think of, and measure what you tested.',
+        tasks: [
+          'Make transaction fields rand with constraints: mostly valid addresses, some invalid ones, back-to-back transfers and (if you add them) wait states',
+          'Write a covergroup: address × read/write, data corner values (all 0s, all 1s, alternating) and error responses; aim for 90%+',
+          'Write SVA assertions: PENABLE only rises one cycle after PSEL, address and data stay stable during the access phase, PSLVERR only when PREADY is high',
+          'Run 1,000+ random transactions with several seeds and record coverage, assertion results and any bug you found',
+        ],
+        deliverable: 'Random regression log with coverage %, the list of assertions, and one bug found (or a deliberately injected bug that the testbench caught).',
+        concepts: ['Constrained-random stimulus', 'Functional coverage and covergroups', 'SystemVerilog assertions (SVA)', 'Random seeds'],
+        pitfalls: ['Constraints so tight that whole areas are never tested', 'Assertions that pass vacuously and never actually trigger', 'Reporting code coverage as if it were functional coverage'],
+      },
+      {
+        title: 'Move to UVM and sign off',
+        goal: 'Rebuild the testbench in UVM, the industry standard, and write a sign-off report.',
+        tasks: [
+          'Port to a minimal UVM bench: sequence item, sequence, driver, monitor, agent, scoreboard, env and test',
+          'Pass the virtual interface with uvm_config_db and run two tests (directed and random) with +UVM_TESTNAME',
+          'Inject two bugs into the RTL, one at a time, and show which check catches each',
+          'Write a verification report in the README: plan vs achieved, coverage, assertions, bugs, how to run (with EDA Playground links), and record a demo',
+        ],
+        deliverable: 'Public repo with the UVM bench, EDA Playground links, verification report and demo video.',
+        concepts: ['UVM components and phases', 'Factory and uvm_config_db', 'TLM and analysis ports', 'Objections'],
+        pitfalls: ['Forgetting to raise and drop an objection, so the test ends at time 0', 'Hard-coding the virtual interface instead of using uvm_config_db', 'Calling it verified without a coverage number'],
+      },
+    ],
+  },
+  {
+    id: 'vlsi-rtl-to-gds',
+    track: 'vlsi',
+    title: 'RTL to GDS: Take Your Design to a Real Chip Layout (SKY130)',
+    level: 'Advanced',
+    summary: 'Take a small digital design through the full ASIC flow on the open SkyWater 130 nm process: cocotb tests, synthesis, place and route with LibreLane (the OpenLane flow), timing analysis and a final GDS layout you can view in 3D. GitHub runs the heavy tools for you.',
+    outcome: 'A hardened SKY130 design (GDS) in a Tiny Tapeout-style repo, with passing RTL and gate-level tests, cell and utilisation reports, a timing analysis write-up and pictures of your own layout.',
+    tools: ['Verilog', 'cocotb (Python tests)', 'Icarus Verilog', 'LibreLane / OpenLane (runs in GitHub Actions)', 'SkyWater SKY130 PDK', 'KLayout (optional viewer)'],
+    setup: 'A GitHub account and a browser: the layout is built free by GitHub Actions, so no heavy install. Icarus Verilog and Python on your laptop help you run tests faster (optional). Best after any Verilog project.',
+    resources: [
+      { label: 'Tiny Tapeout Verilog template', url: 'https://github.com/TinyTapeout/ttsky-verilog-template' },
+      { label: 'Tiny Tapeout: testing your design (cocotb)', url: 'https://tinytapeout.com/hdl/testing/' },
+      { label: 'LibreLane documentation', url: 'https://librelane.readthedocs.io/en/latest/' },
+      { label: 'SkyWater SKY130 PDK documentation', url: 'https://skywater-pdk.readthedocs.io/en/main/' },
+    ],
+    milestones: [
+      {
+        title: 'Design for silicon',
+        goal: 'Write a small block that fits the chip’s pins and prove it works with cocotb.',
+        tasks: [
+          'Create your repo from the ttsky-verilog-template (Use this template) and turn on GitHub Actions and Pages as its README says',
+          'Design a block that fits 8 inputs, 8 outputs and 8 bidirectional pins with a synchronous active-low reset (ideas: PWM generator, 8-bit counter with load, your ALU, a UART transmitter)',
+          'Write cocotb tests in test/test.py and get the test action green',
+          'Fill info.yaml (top_module, source_files, pinout) and docs/info.md',
+        ],
+        deliverable: 'Repo with RTL, a green test action and a pinout table in the README.',
+        concepts: ['ASIC-friendly RTL', 'I/O planning', 'cocotb testbenches'],
+        pitfalls: ['Wrong top_module or file list in info.yaml', 'initial blocks or #delays in RTL (they do not become hardware)', 'Leaving outputs undriven, which fails lint'],
+      },
+      {
+        title: 'Synthesis, place and route',
+        goal: 'Get the GDS build green and understand every step of the flow.',
+        tasks: [
+          'Push and wait for the gds action; open its summary page and download the artefacts',
+          'Record cell usage, utilisation and every warning; explain any warning you can',
+          'Explain each flow step in your own words in the README: synthesis, floorplan, placement, clock-tree synthesis, routing, DRC and LVS',
+          'Open the 3D viewer, take screenshots of your layout and point out the standard cells, power rails and your logic',
+        ],
+        deliverable: 'Green gds action, layout screenshots, a reports table and the flow explanation.',
+        concepts: ['Standard cells', 'Floorplanning and utilisation', 'Clock-tree synthesis', 'Routing, DRC and LVS'],
+        pitfalls: ['Ignoring warnings in the summary', 'Counting fill, tap and decap cells as your own logic'],
+      },
+      {
+        title: 'Timing analysis',
+        goal: 'Learn static timing analysis on your own design.',
+        tasks: [
+          'Find the post-route timing (STA) reports in the downloaded run and note the worst setup slack, worst hold slack and the critical path start and end points',
+          'Make the clock faster (the clock setting is described in the template docs) and rebuild until setup fails',
+          'Fix it by changing the design (for example, add a pipeline register or simplify the logic) and rebuild',
+          'Make a table: clock period vs worst slack vs cell count, and explain the critical path in the README',
+        ],
+        deliverable: 'Timing table, critical-path explanation and before/after reports.',
+        concepts: ['Setup and hold slack', 'Critical path', 'Clock period and frequency', 'Process corners'],
+        pitfalls: ['Reading a report from the wrong corner or the wrong stage', '“Fixing” timing only by slowing the clock without explaining why'],
+      },
+      {
+        title: 'Gate-level sign-off and present',
+        goal: 'Prove the final netlist still works and present it like a tape-out review.',
+        tasks: [
+          'Check that the gate-level test (your cocotb tests on the post-layout netlist) passes in the test action and that precheck is green',
+          'Write the README: block diagram, pinout, results (cells, utilisation, slack), layout images and what you would change next',
+          'Optional: try local hardening or submit to a Tiny Tapeout shuttle (paid; not needed for this project)',
+          'Record a demo walking through your RTL, tests, reports and the 3D layout',
+        ],
+        deliverable: 'Public repo, GDS artefact link, sign-off write-up and demo video.',
+        concepts: ['Gate-level simulation', 'Sign-off checks', 'Technical documentation'],
+        pitfalls: ['Gate-level test failing because of X values from a missing reset', 'Saying the chip was taped out when it was only hardened'],
       },
     ],
   },

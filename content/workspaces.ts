@@ -141,6 +141,25 @@ export const WORKSPACES: Record<string, Entry> = {
       2: { tool: 'RARS (Java app) to assemble programs + your Verilog simulator', guide: 'verilog', steps: ['Download RARS (needs Java) and write a small program in .asm.', 'Assemble it and use File → Dump Memory to export the machine code as hex.', 'Load the hex into your core with $readmemh and compare results.'] },
     },
   },
+  'vlsi-apb-verification': {
+    yt: 'SystemVerilog',
+    base: {
+      tool: 'EDA Playground with Aldec Riviera Pro (browser)',
+      guide: 'verilog',
+      steps: ['Open edaplayground.com, log in with Google and pick Aldec Riviera Pro.', 'Design (RTL) in design.sv, testbench files in the left pane; add files with +.', 'Run, check the log and EPWave, then Save and copy the files into your GitHub repo.'],
+    },
+    weeks: {
+      3: { tool: 'EDA Playground with Riviera Pro and UVM 1.2', guide: 'verilog', steps: ['Set UVM / OVM to UVM 1.2 in Languages & Libraries.', 'Choose the test with +UVM_TESTNAME=<your_test> in Run Options.', 'Save one playground per test and link them in your verification report.'] },
+    },
+  },
+  'vlsi-rtl-to-gds': {
+    yt: 'OpenLane SKY130',
+    base: {
+      tool: 'Your GitHub repo (made from the Tiny Tapeout template) + GitHub Actions',
+      guide: 'github',
+      steps: ['Edit src/ (your Verilog), test/test.py (cocotb) and info.yaml, then commit and push.', 'Open the Actions tab and wait for test and gds to finish (green tick).', 'Open the gds run summary for reports, the 3D viewer and the downloadable files.'],
+    },
+  },
 
   'rob-line-follower': { yt: 'Arduino', base: TINKERCAD },
   'rob-obstacle-rover': { yt: 'Arduino', base: TINKERCAD },

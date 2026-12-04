@@ -123,6 +123,48 @@ export const SETUP: Record<string, SetupKit> = {
     ],
     ask: [...VLSI_ASK, 'How do I load a RARS hex dump into my instruction memory?'],
   },
+  'vlsi-apb-verification': {
+    items: [
+      {
+        label: 'EDA Playground for SystemVerilog and UVM',
+        steps: [
+          'Log in at edaplayground.com with your Google account.',
+          'Tools & Simulators: choose Aldec Riviera Pro. Icarus Verilog does not support classes, randomization or covergroups, so it will not work for this project.',
+          'Languages & Libraries: keep SystemVerilog. From Week 4, set UVM / OVM to UVM 1.2 (leave it on None before that).',
+          'Tick “Open EPWave after run” and keep $dumpfile/$dumpvars in your top testbench module.',
+          'More files: click + next to the file tabs to add apb_if.sv, transaction.sv and so on, then `include them from testbench.sv.',
+          'Click Save and put the link in your README. Copy the same files into your GitHub repo too, so reviewers can read them there.',
+        ],
+        link: { label: 'EDA Playground documentation', url: 'https://eda-playground.readthedocs.io/en/latest/' },
+      },
+    ],
+    ask: ['Why does my UVM test end at time 0?', 'How do I pass the virtual interface to my driver with uvm_config_db?', 'My covergroup shows 0%. What did I miss?'],
+  },
+  'vlsi-rtl-to-gds': {
+    items: [
+      {
+        label: 'Make your repo from the Tiny Tapeout template',
+        steps: [
+          'Sign in to GitHub, open the template and click Use this template → Create a new repository (make it Public).',
+          'Repository Settings → Pages → Source: GitHub Actions, so the results page can be built.',
+          'Open the Actions tab: every push runs the test (cocotb), gds (your layout) and docs checks. A gds build usually takes several minutes.',
+          'Building the GDS is free. Submitting to a real chip shuttle is optional and paid, and not needed for this project.',
+        ],
+        link: { label: 'ttsky-verilog-template', url: 'https://github.com/TinyTapeout/ttsky-verilog-template' },
+      },
+      {
+        label: 'Run the tests on your laptop (optional, faster)',
+        steps: [
+          'Install Icarus Verilog (OSS CAD Suite on Windows; apt or brew elsewhere) and Python 3.',
+          'Install the test requirements: pip install -r test/requirements.txt (or pip install cocotb pytest).',
+          'cd test, then run make. The template’s test/README explains the gate-level run.',
+          'No setup working? Just push: the test action runs the same tests in GitHub.',
+        ],
+        link: { label: 'Tiny Tapeout: testing guide', url: 'https://tinytapeout.com/hdl/testing/' },
+      },
+    ],
+    ask: ['My gds action failed. How do I read the log?', 'Where is the timing report in the downloaded run folder?', 'How do I write a cocotb test for my counter?'],
+  },
 
   // ---------------- Robotics (software) ----------------
   'rob-ros2-turtle': { items: [ROS_SETUP], ask: ['ros2 command not found. What did I miss?', 'How do I create a Python package with ros2 pkg create?'] },

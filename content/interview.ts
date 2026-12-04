@@ -24,7 +24,7 @@ const trimDot = (s: string) => s.replace(/[.\s]+$/, '');
 
 const METRIC: Record<TrackId, string> = {
   ml: 'a test-set number: accuracy, F1, RMSE or mAP, and the baseline you beat',
-  vlsi: 'tests passed, maximum clock frequency, or cell/LUT count from Yosys',
+  vlsi: 'tests passed, functional coverage %, worst slack at your clock, maximum clock frequency, or cell/LUT count',
   robotics: 'success rate over N runs, lap time, settling time or overshoot',
   embedded: 'sampling rate, uptime without crashes, latency, or power saved with sleep',
   ev: 'error vs a reference (e.g. SOC RMSE %), range vs the official figure, or efficiency %',
@@ -46,6 +46,8 @@ const TRACK_QS: Record<TrackId, QA[]> = {
     { q: 'What’s the difference between simulation and synthesis? Did anything simulate but not synthesise?' },
     { q: 'Moore vs Mealy: which kind of FSM did you use and why?' },
     { q: 'What would change to run this on a real FPGA?' },
+    { q: 'How do you know your verification is complete? What is the difference between code and functional coverage?', tip: 'Mention a verification plan, covergroups, assertions and closing coverage holes.' },
+    { q: 'A path fails setup timing. Name three ways to fix it.', tip: 'Pipeline, restructure or reduce logic depth, upsize cells, or relax the clock if the spec allows.' },
   ],
   embedded: [
     { q: 'Polling vs interrupts: where did you use each?', tip: 'Keep ISRs short; do the work in the main loop or a task.' },

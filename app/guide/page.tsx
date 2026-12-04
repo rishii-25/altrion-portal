@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import Shell from '@/components/Shell';
 import { requireProfile } from '@/lib/session';
+import { CAREERS } from '@/content/careers';
+import { getProject, TRACKS, type TrackId } from '@/content/projects';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Guide · Altrion' };
@@ -16,6 +18,7 @@ const SECTIONS = [
   { id: 'spice', title: 'LTspice circuit simulation (EV track)' },
   { id: 'tutor-key', title: 'Connect the AI tutor (Gemini key)' },
   { id: 'tutor', title: 'Get the most from the AI tutor' },
+  { id: 'careers', title: 'Where your track leads: roles and next steps' },
 ];
 
 function Code({ children }: { children: string }) {
@@ -28,6 +31,8 @@ function Code({ children }: { children: string }) {
 
 export default async function GuidePage() {
   const profile = await requireProfile();
+  const mine = profile.track as TrackId | null;
+  const tracks = (Object.keys(CAREERS) as TrackId[]).sort((a, b) => (a === mine ? -1 : b === mine ? 1 : 0));
 
   return (
     <Shell profile={profile} active="/guide">
@@ -166,6 +171,12 @@ end`}</Code>
 vvp sim                          # run (creates dump.vcd)
 gtkwave dump.vcd                 # view waveforms
 yosys -p "read_verilog design.v; synth -top your_top; stat"   # synthesis report`}</Code>
+
+          <h3>SystemVerilog classes and UVM (APB verification project)</h3>
+          <p>Icarus Verilog can’t run classes, randomization, covergroups or UVM. In EDA Playground choose <b>Aldec Riviera Pro</b> (free with a Google login), and from Week 4 set <b>UVM / OVM</b> to <b>UVM 1.2</b>. Pick the test with <code>+UVM_TESTNAME=your_test</code> in Run Options.</p>
+
+          <h3>RTL to GDS (SKY130 layout project)</h3>
+          <p>Start from the <a href="https://github.com/TinyTapeout/ttsky-verilog-template" target="_blank" rel="noreferrer">Tiny Tapeout Verilog template</a>. Every push runs your cocotb tests and builds the layout in GitHub Actions, so you don’t install the heavy tools. Open the <b>gds</b> run in the Actions tab for cell usage, utilisation, warnings and the 3D viewer.</p>
         </section>
 
         {/* ---------------- Wokwi ---------------- */}
@@ -285,6 +296,45 @@ ros2 topic list                          # see what is being published`}</Code>
             <li>The tutor won’t write the whole project for you. It gives examples, fixes and skeletons so you can build it and explain it in interviews.</li>
           </ul>
           <p style={{ marginTop: 12 }}><Link className="btn btn-primary" href="/project">Back to my project</Link></p>
+        </section>
+
+        {/* ---------------- Careers ---------------- */}
+        <section id="careers" className="card guide-sec">
+          <h2>Where your track leads</h2>
+          <p className="muted">The main job roles in each track, what they actually do, and which Altrion projects build toward them. Use the role name in your resume summary and LinkedIn headline.</p>
+          {tracks.map((t) => {
+            const c = CAREERS[t]!;
+            const body = (
+              <>
+                <p>{c.intro}</p>
+                <div className="career-roles">
+                  {c.roles.map((r) => (
+                    <div key={r.role} className="career-role">
+                      <h4>{r.role}</h4>
+                      <p className="small">{r.what}</p>
+                      <p className="small muted"><b>Skills:</b> {r.skills.join(', ')}</p>
+                      <p className="small muted"><b>Projects here:</b> {r.projects.map((id) => getProject(id)?.title).filter(Boolean).join(', ')}</p>
+                    </div>
+                  ))}
+                </div>
+                <h4 style={{ marginTop: 14 }}>What to learn next</h4>
+                <ul className="steps-list">
+                  {c.next.map((x) => <li key={x}>{x}</li>)}
+                </ul>
+              </>
+            );
+            return t === mine ? (
+              <div key={t} id={`career-${t}`} className="career-track">
+                <h3>{TRACKS[t].name} (your track)</h3>
+                {body}
+              </div>
+            ) : (
+              <details key={t} id={`career-${t}`} className="career-track">
+                <summary>{TRACKS[t].name}</summary>
+                {body}
+              </details>
+            );
+          })}
         </section>
       </div>
     </Shell>

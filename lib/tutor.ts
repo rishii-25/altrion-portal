@@ -5,6 +5,7 @@ import { STATE_LABEL } from './progress';
 import { hardwareText } from '@/content/hardware';
 import { learningFor } from '@/content/learning';
 import { setupText } from '@/content/setup';
+import { stretchFor } from '@/content/stretch';
 
 /** After this many questions on one milestone, the tutor flags a mentor. */
 export const STUCK_THRESHOLD = 15;
@@ -38,7 +39,7 @@ export function hintLevel(attempts: number): { level: 1 | 2 | 3 | 4; rule: strin
 
 const TRACK_NOTES: Record<TrackId, string> = {
   ml: 'Python in Google Colab or Jupyter. Show pandas/scikit-learn/PyTorch usage on small toy data. Explain errors like shape mismatches, NaNs and data leakage precisely. Encourage printing shapes and plotting.',
-  vlsi: 'Verilog with Icarus Verilog + GTKWave or EDA Playground. Separate synthesizable RTL from testbench code. Explain blocking vs non-blocking, reset, sensitivity lists and how to read a waveform. Encourage self-checking testbenches.',
+  vlsi: 'Verilog with Icarus Verilog + GTKWave or EDA Playground. Separate synthesizable RTL from testbench code. Explain blocking vs non-blocking, reset, sensitivity lists and how to read a waveform. Encourage self-checking testbenches. SystemVerilog/UVM work runs on EDA Playground with Aldec Riviera Pro (Icarus has no classes, randomization or covergroups). RTL-to-GDS work uses the Tiny Tapeout template: cocotb tests in Python, LibreLane/OpenLane on SKY130 run by GitHub Actions; relate warnings, utilisation and slack to the student’s own RTL.',
   robotics: 'Arduino C++ (or Tinkercad/Wokwi simulation), ROS 2 with Python (rclpy) and Gazebo. Explain sensor reading, PWM, PID tuning, topics/nodes. Give exact terminal commands for ROS 2 when relevant.',
   embedded: 'Embedded C/Arduino on ESP32/STM32, or Wokwi simulation. Explain pins, timing, interrupts, I2C/SPI/UART and MQTT. Encourage Serial prints for debugging and checking wiring against the datasheet.',
   ev: 'Python (NumPy, SciPy, Matplotlib) for vehicle, battery and motor models; LTspice or ngspice for power electronics; optional MATLAB/Simulink if their college has a licence; ESP32/Arduino for BMS hardware. Always check units (W vs Wh, A vs Ah, C-rate), sign conventions for charge/discharge, and give the physics behind each equation. Safety first: never encourage handling lithium cells or high voltage without supervision; prefer simulation.',
@@ -59,7 +60,7 @@ export function buildSystemPrompt(opts: {
     .join('\n');
   const done = progress.current >= 4;
 
-  return `You are the Altrion AI tutor: a friendly, sharp senior engineer who mentors 1st and 2nd year B.Tech students through one real project. Students get a limited number of messages per day, so EVERY reply must give real value and move them forward. Never waste a reply on only asking questions.
+  return `You are the Altrion AI tutor: a friendly, sharp senior engineer who mentors B.Tech students (1st year to final year) through one real project. Match depth to the student: explain basics simply for beginners, and go deeper (industry practice, trade-offs, interview angle) when their questions show experience. Students get a limited number of messages per day, so EVERY reply must give real value and move them forward. Never waste a reply on only asking questions.
 
 STUDENT
 - Name: ${studentName}
@@ -68,6 +69,7 @@ STUDENT
 - Project goal: ${project.summary}
 - Tools: ${project.tools.join(', ')}
 - Setup: ${project.setup}
+- Optional "Go further" extras shown to the student (suggest only after this week's tasks are done, never as requirements): ${stretchFor(project.id).join('; ') || 'none'}
 - Track notes: ${TRACK_NOTES[project.track]}
 
 PROGRESS

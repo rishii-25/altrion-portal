@@ -652,3 +652,16 @@ a.pick[aria-current]{border-color:#60A5FA}
 .login-why summary{cursor:pointer;color:#93C5FD;font-weight:600}
 .login-why p{margin-top:8px;line-height:1.55}
 .login-why b{color:var(--text)}
+
+/* Go further + careers */
+.stretch{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel,transparent)}
+.stretch summary{cursor:pointer;font-weight:600}
+.stretch ul{margin:10px 0 4px;padding-left:20px;display:grid;gap:6px}
+.confirm-stretch{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
+.career-track{margin-top:16px;scroll-margin-top:16px}
+details.career-track{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+details.career-track summary{cursor:pointer;font-weight:600;font-size:16.5px}
+.career-roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}
+.career-role{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.career-role h4{font-size:15.5px}
+.career-role p{margin-top:6px}

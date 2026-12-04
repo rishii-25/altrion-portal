@@ -4,6 +4,7 @@ import { chooseProject } from '@/app/actions/student';
 import Shell from '@/components/Shell';
 import { getProject, projectsForTrack, TRACKS, type TrackId } from '@/content/projects';
 import { canSwitchProject } from '@/lib/progress';
+import { stretchFor } from '@/content/stretch';
 import { firstName, requireProfile } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,15 @@ export default async function Onboarding({ searchParams }: { searchParams: { pic
               <strong>Tools</strong><span>{picked.tools.join(', ')}</span>
               <strong>You need</strong><span>{picked.setup}</span>
             </div>
+            {stretchFor(picked.id).length > 0 && (
+              <>
+                <h2 style={{ fontSize: 18, marginTop: 20 }}>Want more challenge?</h2>
+                <p className="small muted" style={{ marginTop: 4 }}>Optional extras you can add once the weekly tasks are done:</p>
+                <ul className="confirm-stretch">
+                  {stretchFor(picked.id).map((x) => <li key={x}>{x}</li>)}
+                </ul>
+              </>
+            )}
             <h2 style={{ fontSize: 18, marginTop: 20 }}>Your four weeks</h2>
             <ol className="confirm-weeks">
               {picked.milestones.map((m, i) => (
