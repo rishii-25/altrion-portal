@@ -59,7 +59,8 @@ label.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weigh
 .login-art p{color:#C3C9DB;max-width:30em;margin-top:16px;font-size:17px}
 .login-art .pinout{width:min(100%,520px);height:auto;display:block}
 .login-art .pinout text{font-family:var(--font-display),sans-serif;font-weight:600;font-size:22px;fill:#E7EAF4}
-.login-form{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:var(--surface)}
+.login-form{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;background:var(--surface)}
+.login-why,.login-legal{width:100%;max-width:400px;box-sizing:border-box}
 .login-box{width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px}
 .login-box h2{font-size:30px}
 .login-box .divider{display:flex;align-items:center;gap:12px;font-size:14px}
