@@ -7,7 +7,7 @@ const LinkedInIcon = () => (
   </svg>
 );
 
-export default function CertActions({ addUrl, postUrl, postText }: { addUrl: string; postUrl: string; postText: string }) {
+export default function CertActions({ addUrl, postUrl, postText, code }: { addUrl: string; postUrl: string; postText: string; code: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="noprint">
@@ -27,9 +27,9 @@ export default function CertActions({ addUrl, postUrl, postText }: { addUrl: str
         <a className="btn btn-line" href={addUrl} target="_blank" rel="noreferrer">
           Add to LinkedIn profile
         </a>
-        <button type="button" className="btn btn-line" onClick={() => window.print()}>
+        <a className="btn btn-line" href={`/api/certificate/${encodeURIComponent(code)}/pdf`} download>
           Download PDF
-        </button>
+        </a>
       </div>
       <p className="cert-tag-tip">
         In your post, type <b>@Altrion</b> and pick our company page from the list to tag us.

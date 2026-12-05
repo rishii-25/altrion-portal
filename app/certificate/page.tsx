@@ -65,10 +65,10 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
             <span><b>Interview prep unlocked.</b> Your pitch, resume points and interview questions for {project.title} are ready.</span>
             <span className="iv-go">Open →</span>
           </Link>
-          <CertActions addUrl={linkedInAddUrl(cert, title)} postUrl={linkedInPostUrl(postText)} postText={postText} />
+          <CertActions addUrl={linkedInAddUrl(cert, title)} postUrl={linkedInPostUrl(postText)} postText={postText} code={cert.code} />
           <CertificateView cert={cert} qr={await qrSvg(verify)} />
           <p className="noprint small muted" style={{ textAlign: 'center', marginTop: 12 }}>
-            “Download PDF” opens the print window: choose <b>Save as PDF</b> and <b>Landscape</b>. Name wrong? Email altrionhq@gmail.com with your certificate ID.
+            “Download PDF” saves your certificate as a landscape PDF, ready to print or share. Name wrong? Email altrionhq@gmail.com with your certificate ID.
           </p>
         </div>
       </Shell>
