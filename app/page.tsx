@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 const ERRORS: Record<string, string> = {
   not_approved: 'That account is not on the Winter Cohort 01 list. Sign in with the Gmail you registered with, or email altrionhq@gmail.com with your name and registered email.',
-  link: 'That sign-in link has expired or was already used. Request a new one.',
+  link: 'That sign-in didn’t finish. Please click Continue with Google again.',
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: { error?: string } }) {

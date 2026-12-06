@@ -1,37 +1,30 @@
 'use client';
 import { useState } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
-import { sendLoginLink, type LoginState } from '@/app/actions/auth';
 import { createSupabaseBrowser } from '@/lib/supabase/client';
 
-function SendButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button className="btn btn-primary" type="submit" disabled={pending} style={{ width: '100%' }}>
-      {pending ? 'Sending…' : 'Email me a sign-in link'}
-    </button>
-  );
-}
-
 export default function LoginForm({ initialError }: { initialError?: string }) {
-  const [state, action] = useFormState<LoginState, FormData>(sendLoginLink, initialError ? { error: initialError } : {});
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [err, setErr] = useState(initialError ?? '');
 
   async function google() {
     setGoogleBusy(true);
     const supabase = createSupabaseBrowser();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      // Always show Google's account picker, so students with several accounts choose the registered one.
+      options: { redirectTo: `${window.location.origin}/auth/callback`, queryParams: { prompt: 'select_account' } },
     });
-    if (error) setGoogleBusy(false);
+    if (error) {
+      setGoogleBusy(false);
+      setErr('Couldn’t open Google sign-in. Please try again.');
+    }
   }
 
   return (
     <div className="login-box">
       <div>
         <h2>Sign in</h2>
-        <p className="muted" style={{ marginTop: 6 }}>Use the email you applied with.</p>
+        <p className="muted" style={{ marginTop: 6 }}>Use the Gmail you registered with.</p>
       </div>
 
       <button className="btn btn-google" type="button" onClick={google} disabled={googleBusy}>
@@ -44,21 +37,10 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
         {googleBusy ? 'Opening Google…' : 'Continue with Google'}
       </button>
 
-      <div className="divider">or</div>
-
-      <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <label className="field" htmlFor="email">
-          Email
-          <input className="input" id="email" name="email" type="email" autoComplete="email" placeholder="you@college.edu" required />
-        </label>
-        <SendButton />
-      </form>
-
-      {state.error && <p className="alert bad" role="alert">{state.error}</p>}
-      {state.ok && <p className="alert ok" role="status">{state.ok}</p>}
+      {err && <p className="alert bad" role="alert">{err}</p>}
 
       <p className="small muted">
-        Only registered Winter Cohort 01 students and mentors can sign in. Registrations for this cohort are closed. Use the Gmail you registered with.
+        Only registered Winter Cohort 01 students and mentors can sign in. Registrations for this cohort are closed. Signed in with the wrong Google account? Sign out of it in Google, or choose a different account when Google asks.
       </p>
     </div>
   );
