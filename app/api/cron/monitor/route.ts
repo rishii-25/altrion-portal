@@ -86,7 +86,8 @@ export async function GET(request: NextRequest) {
   }
 
   // ---- 3. Catch up on AI reviews that didn't run or need a retry
-  const reviewed = await runReviewBacklog(Math.max(0, 45000 - (Date.now() - t0)), 6);
+  // Only start one if there's time to finish it (a review can take ~50s); pages and student visits clear the rest.
+  const reviewed = await runReviewBacklog(Math.max(0, 8000 - (Date.now() - t0)), 1);
 
   // ---- 4. Daily digest to reviewers
   if ((process.env.DIGEST || 'on').toLowerCase() !== 'off') {

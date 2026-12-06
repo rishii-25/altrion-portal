@@ -104,20 +104,33 @@ export async function fetchSnapshot(url: string): Promise<Snapshot> {
     };
     text.sort((a, b) => rank(a.path) - rank(b.path) || (a.size ?? 0) - (b.size ?? 0));
 
+    // Download in parallel (8 at a time) so a big repo doesn't eat the review's time budget.
+    const picked = text.slice(0, MAX_FILES);
+    const raw: (string | null)[] = new Array(picked.length).fill(null);
+    for (let s = 0; s < picked.length; s += 8) {
+      await Promise.all(
+        picked.slice(s, s + 8).map(async (f, k) => {
+          try {
+            const res = await fetch(`https://raw.githubusercontent.com/${p.owner}/${p.repo}/${encodeURIComponent(ref!)}/${f.path.split('/').map(encodeURIComponent).join('/')}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+            if (res.ok) raw[s + k] = await res.text();
+          } catch {
+            /* skip this file */
+          }
+        })
+      );
+    }
     const files: RepoFile[] = [];
     let total = 0;
-    for (const f of text.slice(0, MAX_FILES)) {
-      if (total >= TOTAL) break;
-      const res = await fetch(`https://raw.githubusercontent.com/${p.owner}/${p.repo}/${encodeURIComponent(ref)}/${f.path.split('/').map(encodeURIComponent).join('/')}`, { cache: 'no-store' });
-      if (!res.ok) continue;
-      let content = await res.text();
+    picked.forEach((f, n) => {
+      let content = raw[n];
+      if (content === null || total >= TOTAL) return;
       if (/\.ipynb$/i.test(f.path)) content = notebookToText(content);
       const limit = /\.(csv|hex|json)$/i.test(f.path) ? 1500 : PER_FILE;
       const truncated = content.length > limit || total + content.length > TOTAL;
       content = content.slice(0, Math.min(limit, TOTAL - total));
       total += content.length;
       files.push({ path: f.path, content, truncated });
-    }
+    });
     const checks = await fetchChecks(base, ref);
     const included = new Set(files.map((f) => f.path));
     const otherFiles = inScope.filter((f) => !included.has(f.path)).map((f) => f.path).slice(0, 80);

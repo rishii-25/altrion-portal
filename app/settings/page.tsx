@@ -87,7 +87,7 @@ export default async function SettingsPage() {
               <b>It’s free.</b> No card needed. Don’t turn on billing in that Google project, so it can never cost you anything.
             </li>
             <li>
-              <b>Keep it private.</b> Don’t share your key with anyone. We store it encrypted, use it only for your tutor chats, and you can remove it anytime.
+              <b>Keep it private.</b> Don’t share your key with anyone. We store it encrypted, use it only for your tutor chats and the AI review of your own submissions, and you can remove it anytime.
             </li>
             <li>
               <b>Google’s free tier:</b> Google may use what you send to improve its products, so don’t paste personal details in the chat. Google’s terms ask that you’re 18 or older to use the API.

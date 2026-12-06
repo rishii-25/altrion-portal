@@ -8,8 +8,10 @@ const MAX_TOKENS = 2048;
 
 // Tried in order if the configured model is unavailable to this key or project.
 const GEMINI_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite'];
+// Models Google answered 404 for (retired or unknown): skipped for the life of this server instance.
+const GONE = new Set<string>();
 
-type GenOpts = { json?: boolean; maxTokens?: number; temperature?: number; apiKey?: string; light?: boolean };
+type GenOpts = { json?: boolean; maxTokens?: number; temperature?: number; apiKey?: string; light?: boolean; /** epoch ms: give up after this */ deadline?: number };
 
 /** Thrown when a student's own key fails, so the caller can fall back to Altrion's key. */
 export class KeyError extends Error {
@@ -41,13 +43,14 @@ export async function checkGeminiKey(apiKey: string): Promise<'ok' | 'invalid' |
 }
 
 /** One-shot request that must answer with a JSON object (used by the AI reviewer). */
-export async function generateJson<T = unknown>(system: string, user: string): Promise<T> {
+/** `apiKey`: a student's own Gemini key (else Altrion's). `deadline`: epoch ms to give up by. */
+export async function generateJson<T = unknown>(system: string, user: string, o: { apiKey?: string; deadline?: number } = {}): Promise<T> {
   const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
   const turns: ChatTurn[] = [{ role: 'user', content: user }];
   const raw =
     provider === 'anthropic'
       ? await anthropic(system + '\n\nRespond with one JSON object only, no other text.', turns, { maxTokens: 4096, temperature: 0.2 })
-      : await gemini(system, turns, { json: true, maxTokens: 8192, temperature: 0.2 });
+      : await gemini(system, turns, { json: true, maxTokens: 8192, temperature: 0.2, apiKey: o.apiKey, deadline: o.deadline ?? Date.now() + 38000 });
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
   if (start < 0 || end <= start) throw new Error('AI did not return JSON');
@@ -60,16 +63,25 @@ async function gemini(system: string, turns: ChatTurn[], opts: GenOpts = {}): Pr
   if (!key) throw new Error('GEMINI_API_KEY is not set');
   let thinkLow = Boolean(opts.light);
   const preferred = process.env.AI_MODEL?.trim();
-  const models = [...new Set([preferred, ...GEMINI_FALLBACKS].filter(Boolean) as string[])];
+  const all = [...new Set([preferred, ...GEMINI_FALLBACKS].filter(Boolean) as string[])];
+  const models = all.filter((m) => !GONE.has(m)).length ? all.filter((m) => !GONE.has(m)) : all;
 
   let lastError = '';
   let sawQuota = false;
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
-    const res = await fetch(
+    const left = opts.deadline ? opts.deadline - Date.now() : 0;
+    if (opts.deadline && left < 4000) {
+      lastError = lastError || 'Gemini took too long';
+      break;
+    }
+    let res: Response;
+    try {
+      res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: 'POST',
+        signal: opts.deadline ? AbortSignal.timeout(Math.max(3000, opts.deadline - Date.now())) : undefined,
         // Works for both key formats (AIza… and the newer AQ.… auth keys).
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
@@ -84,10 +96,17 @@ async function gemini(system: string, turns: ChatTurn[], opts: GenOpts = {}): Pr
         }),
       }
     );
+    } catch (e) {
+      // Timed out or network error: try the next model while time remains.
+      lastError = `Gemini ${model} request failed: ${e instanceof Error ? e.message : 'network error'}`;
+      console.error(lastError);
+      continue;
+    }
     const raw = await res.text();
     if (!res.ok) {
       lastError = `Gemini ${model} error ${res.status}: ${raw.slice(0, 300)}`;
       console.error(own ? `Gemini ${model} error ${res.status} (student key)` : lastError);
+      if (res.status === 404) GONE.add(model);
       // Some models don't accept the thinking setting: try the same model again without it.
       if (thinkLow && res.status === 400 && /thinking/i.test(raw)) {
         thinkLow = false;

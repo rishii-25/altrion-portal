@@ -14,6 +14,8 @@ import WeekFlow from '@/components/WeekFlow';
 import { cohortWeek, daysUntilDue, dueDate, fmtDate } from '@/lib/schedule';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
+import { aiWaiting } from '@/lib/review';
+import AutoReview from '@/components/AutoReview';
 import { firstName, requireProfile, touchActivity } from '@/lib/session';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
@@ -40,11 +42,13 @@ export default async function Dashboard() {
   const needsKey = FREE_MESSAGES() === 0 && !keyOk;
   const history = ((chatRes.data ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse();
   const allSubmitted = progress.current >= 4;
+  const pendingAi = progress.rows.find(aiWaiting);
 
   return (
     <Shell profile={profile} active="/dashboard" split>
       <SplitView tutor={<TutorChat name={name} milestoneTitle={m.title} initial={history} needsKey={needsKey} altPrompt={otherAiPrompt(project, Math.min(progress.current, 3))} />}>
         <div className="stack">
+          <AutoReview waiting={Boolean(pendingAi)} submittedAt={pendingAi?.submitted_at ?? null} />
           <section className="card hero-card">
             <Ring done={progress.approved} />
             <div style={{ flex: '1 1 260px' }}>

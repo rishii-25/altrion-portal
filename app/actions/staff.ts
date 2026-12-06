@@ -189,7 +189,7 @@ export async function resetProject(form: FormData) {
 /** Reviews page button: runs the AI on submissions still waiting for it (a few per click). */
 export async function runAiReviews() {
   await requireStaff();
-  await runReviewBacklog(45000, 4);
+  await runReviewBacklog(8000, 3);
   revalidatePath('/mentor');
 }
 

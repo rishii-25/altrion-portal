@@ -17,6 +17,8 @@ import { careerFor } from '@/content/careers';
 import Link from 'next/link';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
+import { aiWaiting } from '@/lib/review';
+import AutoReview from '@/components/AutoReview';
 import { firstName, requireProfile } from '@/lib/session';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
@@ -36,6 +38,7 @@ export default async function ProjectPage() {
   const history = ((chatRes.data ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse();
   const rowFor = (i: number) => progress.rows.find((r) => r.milestone_index === i);
   const idx = Math.min(progress.current, 3);
+  const pendingAi = progress.rows.find(aiWaiting);
   const kit = hardwareFor(project.id);
   const setup = setupFor(project.id);
   const stretch = stretchFor(project.id);
@@ -45,6 +48,7 @@ export default async function ProjectPage() {
     <Shell profile={profile} active="/project" split>
       <SplitView tutor={<TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} needsKey={needsKey} altPrompt={otherAiPrompt(project, Math.min(progress.current, 3))} />}>
         <div className="stack">
+          <AutoReview waiting={Boolean(pendingAi)} submittedAt={pendingAi?.submitted_at ?? null} />
           <DeadlineStrip />
           <section className="card">
             <p className="muted small">{TRACKS[project.track].name} track · {project.level}</p>

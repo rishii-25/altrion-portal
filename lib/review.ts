@@ -3,7 +3,8 @@
 //   anything unclear goes to a mentor. REVIEW_MODE=assist: AI only suggests, mentors decide. REVIEW_MODE=off: no AI.
 import { hardwareText } from '@/content/hardware';
 import { getProject } from '@/content/projects';
-import { generateJson } from './ai';
+import { generateJson, KeyError } from './ai';
+import { getOwnKey, setOwnKeyStatus } from './own-key';
 import { fetchSnapshot } from './github';
 import { announceUnlock } from './certificates';
 import { notifyReview } from './mail';
@@ -17,6 +18,8 @@ export type AiReview = {
   fixes: string[];
   feedback: string;
   concerns: string;
+  /** Whose Gemini key ran this review. */
+  key?: 'student' | 'altrion';
 };
 
 export type ReviewOutcome = { outcome: 'approved' | 'changes_requested' | 'needs_human' | 'skipped'; message: string };
@@ -47,9 +50,36 @@ export function studentComment(r: AiReview): string {
  * Rows still waiting for the AI: never claimed, or claimed over 5 minutes ago without a result
  * (the run was cut off). Used both to find work and to claim it, so two runs never review the same row.
  */
-function waitingFilter(): string {
+export function waitingFilter(): string {
   const stale = new Date(Date.now() - 5 * 60000).toISOString();
   return `ai_reviewed_at.is.null,and(ai_verdict.is.null,ai_reviewed_at.lt."${stale}")`;
+}
+
+/**
+ * Runs the review on the student's own Gemini key first (their quota, so 200+ students never exhaust Altrion's),
+ * and falls back to Altrion's key if theirs is missing, invalid, at its limit or too slow.
+ */
+async function askReviewer(userId: string, system: string, user: string): Promise<AiReview> {
+  const t0 = Date.now();
+  const own = await getOwnKey(userId).catch(() => null);
+  if (own && own.status !== 'invalid') {
+    try {
+      const r = await generateJson<AiReview>(system, user, { apiKey: own.key, deadline: t0 + 28000 });
+      if (own.status !== 'ok') await setOwnKeyStatus(userId, 'ok').catch(() => undefined);
+      return { ...r, key: 'student' } as AiReview;
+    } catch (e) {
+      if (e instanceof KeyError) await setOwnKeyStatus(userId, e.kind).catch(() => undefined);
+      console.error('Review on student key failed, using Altrion key', e instanceof Error ? e.message : e);
+    }
+  }
+  const r = await generateJson<AiReview>(system, user, { deadline: t0 + 44000 });
+  return { ...r, key: 'altrion' } as AiReview;
+}
+
+/** True when this submission still needs the AI (new, failed and due a retry, or a review that was cut off). */
+export function aiWaiting(r: { status: string; human_requested?: boolean | null; ai_verdict?: string | null; ai_reviewed_at?: string | null }): boolean {
+  if (r.status !== 'submitted' || r.human_requested || r.ai_verdict) return false;
+  return !r.ai_reviewed_at || Date.now() - new Date(r.ai_reviewed_at).getTime() > 5 * 60000;
 }
 
 export async function reviewProgress(progressId: number): Promise<ReviewOutcome> {
@@ -149,7 +179,7 @@ ${filesText}`;
 
   let ai: AiReview;
   try {
-    ai = await generateJson<AiReview>(system, user);
+    ai = await askReviewer(row.user_id, system, user);
     ai.score = Math.max(0, Math.min(100, Math.round(Number(ai.score) || 0)));
     if (!['approve', 'changes', 'unsure'].includes(ai.verdict)) ai.verdict = 'unsure';
     ai.checklist = Array.isArray(ai.checklist) ? ai.checklist.slice(0, 8) : [];
@@ -239,6 +269,7 @@ export async function runReviewBacklog(budgetMs: number, max: number, skipId?: n
   let done = 0;
   for (const r of data ?? []) {
     if (r.id === skipId) continue;
+    // budgetMs = latest time to START a review (each one can take up to ~50s to finish).
     if (done >= max || Date.now() - t0 > budgetMs) break;
     await reviewProgress(r.id);
     done++;

@@ -11,6 +11,7 @@ export type ProgressRow = {
   mentor_comment: string | null;
   submitted_at: string;
   reviewed_at: string | null;
+  ai_reviewed_at?: string | null;
   reviewed_by_ai?: boolean;
   human_requested?: boolean;
   ai_verdict?: string | null;

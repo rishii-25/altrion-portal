@@ -1,6 +1,7 @@
 import { approveSelected, resolveFlag, reviewMilestone, runAiReviews } from '@/app/actions/staff';
+import AutoReview from '@/components/AutoReview';
 import CheckAll from '@/components/CheckAll';
-import { PASS, studentComment, type AiReview } from '@/lib/review';
+import { PASS, studentComment, type AiReview, aiWaiting as isAiWaiting } from '@/lib/review';
 import Shell from '@/components/Shell';
 import { getProject, TRACKS, type TrackId } from '@/content/projects';
 import { summarize, type ProgressRow } from '@/lib/progress';
@@ -37,7 +38,7 @@ export default async function MentorPage() {
   const pending = rows
     .filter((r) => r.status === 'submitted')
     .sort((a, b) => Number(!!b.human_requested) - Number(!!a.human_requested) || a.submitted_at.localeCompare(b.submitted_at));
-  const aiWaiting = pending.filter((r) => !r.ai_reviewed_at && !r.human_requested).length;
+  const aiWaiting = pending.filter((r) => isAiWaiting(r)).length;
   const pass = PASS();
   const ai = (r: Row) => r.ai_review as AiReview | null;
   const scored = (r: Row) => Boolean(r.ai_reviewed_at) && typeof r.ai_score === 'number' && !r.human_requested && !ai(r)?.concerns;
@@ -75,9 +76,10 @@ export default async function MentorPage() {
             <a href="#flagged" className="rv-tile bad"><b>{flagged.length}</b><span>Flagged: check yourself</span></a>
             <span className="rv-tile"><b>{aiWaiting}</b><span>Waiting for the AI</span></span>
           </div>
+          <AutoReview waiting={aiWaiting > 0} staff />
           {aiWaiting > 0 && (
             <form action={runAiReviews} className="alert info" style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <span>{aiWaiting} submission{aiWaiting === 1 ? ' is' : 's are'} still waiting for the AI reviewer (Gemini was busy, or they just came in). They retry by themselves; you can also run them now.</span>
+              <span>{aiWaiting} submission{aiWaiting === 1 ? ' is' : 's are'} still waiting for the AI reviewer (Gemini was busy, or they just came in). They run automatically when this page opens; you can also run them now.</span>
               <button className="btn btn-primary btn-sm" type="submit">Run AI reviews now</button>
             </form>
           )}

@@ -40,7 +40,7 @@ export default function PrivacyPage() {
         <h2>Services that process it for us</h2>
         <ul>
           <li><b>Supabase</b> stores the database and handles sign-in (that’s why Google’s sign-in screen shows a “supabase.co” address). With Google sign-in we receive only your name, email and profile photo. <b>Vercel</b> hosts the portal.</li>
-          <li><b>Google:</b> sign-in with Google, and Gemini. Your tutor chats go to Google using <i>your</i> key, under Google’s terms; on Google’s free tier, Google may use them to improve its products, so don’t share personal details in chats. Your submitted repository files go to Gemini using Altrion’s key for the AI review.</li>
+          <li><b>Google:</b> sign-in with Google, and Gemini. Your tutor chats go to Google using <i>your</i> key, under Google’s terms; on Google’s free tier, Google may use them to improve its products, so don’t share personal details in chats. Your submitted repository files go to Gemini for the AI review, using your own key when you’ve connected one (otherwise Altrion’s key).</li>
           <li><b>GitHub:</b> we read the public repository you submit.</li>
           <li><b>Gmail:</b> we send emails about reviews, reminders and certificates from altrionhq@gmail.com.</li>
         </ul>
