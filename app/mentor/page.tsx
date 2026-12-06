@@ -1,4 +1,4 @@
-import { approveSelected, resolveFlag, reviewMilestone, runAiReviews } from '@/app/actions/staff';
+import { approveSelected, overrideApprove, resolveFlag, reviewMilestone, runAiReviews } from '@/app/actions/staff';
 import AutoReview from '@/components/AutoReview';
 import CheckAll from '@/components/CheckAll';
 import { PASS, studentComment, type AiReview, aiWaiting as isAiWaiting } from '@/lib/review';
@@ -51,6 +51,10 @@ export default async function MentorPage() {
     const project = getProject(r.project_id);
     return { who: s?.full_name || s?.email || 'Student', project: project?.title ?? r.project_id, week: `Week ${r.milestone_index + 1}: ${project?.milestones[r.milestone_index]?.title ?? ''}` };
   };
+  // Sent back automatically by the AI in the last 14 days, lowest scores first, so a mentor can double-check them.
+  const sentBack = rows
+    .filter((r) => r.status === 'changes_requested' && r.reviewed_by_ai && r.reviewed_at && Date.now() - new Date(r.reviewed_at).getTime() < 14 * 86400000)
+    .sort((a, b) => (a.ai_score ?? 0) - (b.ai_score ?? 0));
   const aiToday = rows.filter((r) => r.reviewed_by_ai && r.reviewed_at && Date.now() - new Date(r.reviewed_at).getTime() < 86400000).length;
 
   return (
@@ -231,6 +235,61 @@ export default async function MentorPage() {
                   <button className="btn btn-line btn-sm" name="decision" value="changes_requested" type="submit">Request changes</button>
                 </form>
               </div>
+            );
+          })}
+        </section>
+
+        <section id="sent-back" className="stack">
+          <h2 style={{ fontSize: 20 }}>Sent back by the AI <span className="badge bad">{sentBack.length}</span></h2>
+          <p className="muted small">Submissions the AI returned with feedback in the last 14 days, lowest score first. Open one to see exactly what the AI said. If you think it was too strict, approve it anyway: the student gets an email and their next week unlocks.</p>
+          {sentBack.length === 0 && <p className="card muted">Nothing sent back recently.</p>}
+          {sentBack.map((r) => {
+            const s = byId.get(r.user_id);
+            const project = getProject(r.project_id);
+            const m = project?.milestones[r.milestone_index];
+            const a = ai(r);
+            return (
+              <details key={r.id} className="card">
+                <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span>
+                    <b>{s?.full_name || s?.email}</b> <span className="muted small">· {project?.title} · Week {r.milestone_index + 1}</span>
+                  </span>
+                  <span style={{ display: 'flex', gap: 6 }}>
+                    <span className="badge bad">{typeof r.ai_score === 'number' ? `${r.ai_score}/100` : 'sent back'}</span>
+                    <span className="badge">{ago(r.reviewed_at)}</span>
+                  </span>
+                </summary>
+                <div style={{ marginTop: 12 }}>
+                  {a && (
+                    <div className="ai-box">
+                      {!!a.checklist?.length && (
+                        <ul className="ai-check">
+                          {a.checklist.map((c, k) => (
+                            <li key={k}><span className={`badge ${c.status === 'done' ? 'ok' : c.status === 'partial' ? 'warn' : 'bad'}`}>{c.status}</span> {c.task} <span className="muted">{c.evidence}</span></li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                  <p className="small muted" style={{ marginTop: 8 }}><strong>Expected:</strong> {m?.deliverable}</p>
+                  <p style={{ marginTop: 8 }}><a href={r.evidence_url} target="_blank" rel="noreferrer">{r.evidence_url}</a></p>
+                  {r.note && <p style={{ marginTop: 6 }}><span className="muted small">Student’s note:</span> {r.note}</p>}
+                  {r.mentor_comment && (
+                    <div style={{ marginTop: 10 }}>
+                      <p className="small muted">What the student was told:</p>
+                      <pre className="small" style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0', padding: 12, borderRadius: 10, background: 'var(--surface2)', font: 'inherit' }}>{r.mentor_comment}</pre>
+                    </div>
+                  )}
+                  <form action={overrideApprove} className="inline-form" style={{ marginTop: 14 }}>
+                    <input type="hidden" name="id" value={r.id} />
+                    <label className="field" style={{ flex: '1 1 280px' }} htmlFor={`ov-${r.id}`}>
+                      Note to the student (optional)
+                      <input className="input" id={`ov-${r.id}`} name="comment" placeholder="e.g. Good work: approved after a mentor review. Add client screenshots next time." />
+                    </label>
+                    <button className="btn btn-primary btn-sm" type="submit">Approve anyway</button>
+                  </form>
+                </div>
+              </details>
             );
           })}
         </section>

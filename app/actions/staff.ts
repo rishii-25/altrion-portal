@@ -40,7 +40,16 @@ export async function approveSelected(form: FormData) {
   revalidatePath('/mentor');
 }
 
-async function applyDecision(reviewerId: string, id: number, decision: string, comment: string) {
+/** Reviews page → "Sent back by the AI": a mentor overrules the AI and approves anyway. */
+export async function overrideApprove(form: FormData) {
+  const me = await requireStaff();
+  const id = Number(form.get('id'));
+  const note = String(form.get('comment') || '').trim().slice(0, 2500);
+  await applyDecision(me.id, id, 'approved', note || 'Approved after a mentor review. Well done!', 'changes_requested');
+  revalidatePath('/mentor');
+}
+
+async function applyDecision(reviewerId: string, id: number, decision: string, comment: string, from: 'submitted' | 'changes_requested' = 'submitted') {
   if (!['approved', 'changes_requested'].includes(decision)) return;
   if (decision === 'changes_requested' && !comment) return;
   const admin = createSupabaseAdmin();
@@ -49,7 +58,7 @@ async function applyDecision(reviewerId: string, id: number, decision: string, c
     .from('progress')
     .update({ status: decision, mentor_comment: comment || null, reviewed_at: new Date().toISOString(), reviewed_by: reviewerId, reviewed_by_ai: false, human_requested: false })
     .eq('id', id)
-    .eq('status', 'submitted')
+    .eq('status', from)
     .select('user_id, project_id, milestone_index')
     .maybeSingle();
 
