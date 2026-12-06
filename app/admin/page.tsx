@@ -131,7 +131,12 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
             <button className="btn btn-primary" type="submit">Search</button>
             {(q || who) && <a className="btn btn-line" href="/admin">Clear</a>}
           </form>
-          <p className="muted small">Showing {shown.length} of {list.length} · {signedIn} signed in</p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <p className="muted small">Showing {shown.length} of {list.length} · {signedIn} signed in</p>
+            <a className="btn btn-line btn-sm" href={`/api/allowlist-csv${q || who ? `?${new URLSearchParams({ ...(q ? { q: searchParams.q ?? '' } : {}), ...(who ? { who } : {}) })}` : ''}`}>
+              {q || who ? `Download these ${shown.length} (CSV)` : 'Download list (CSV)'}
+            </a>
+          </div>
           <div className="table-wrap">
             <table>
               <thead><tr><th>Person</th><th>Role</th><th>Track</th><th>Project</th><th>Signed in</th><th></th></tr></thead>
