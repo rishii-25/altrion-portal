@@ -204,6 +204,9 @@ export default async function MentorPage() {
                         {r.ai_verdict === 'approve' ? 'Approve' : r.ai_verdict === 'changes' ? 'Request changes' : 'Unsure'}
                         {typeof r.ai_score === 'number' ? ` · ${r.ai_score}/100` : ''}
                       </span>
+                      {(r.ai_review as { key?: string }).key && (
+                        <span className="muted"> · ran on {(r.ai_review as { key?: string }).key === 'student' ? 'the student’s key' : 'Altrion’s key'}</span>
+                      )}
                     </p>
                     {r.ai_review.concerns && <p className="alert bad small" style={{ marginTop: 8 }}><strong>Concern:</strong> {r.ai_review.concerns}</p>}
                     {!!r.ai_review.checklist?.length && (
