@@ -22,7 +22,7 @@ export async function sendLoginLink(_prev: LoginState, form: FormData): Promise<
   const email = String(form.get('email') || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Enter a valid email address.' };
   if (!(await isApproved(email))) {
-    return { error: 'This email is not approved yet. If you applied, you will hear from altrionhq@gmail.com.' };
+    return { error: 'This email is not on the Winter Cohort 01 list. Sign in with the Gmail you registered with, or email altrionhq@gmail.com with your name and registered email.' };
   }
   const supabase = createSupabaseServer();
   const { error } = await supabase.auth.signInWithOtp({

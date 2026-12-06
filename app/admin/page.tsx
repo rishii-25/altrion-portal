@@ -15,7 +15,7 @@ const MESSAGES: Record<string, { cls: string; text: string }> = {
   file: { cls: 'bad', text: 'That file is too large. Upload a CSV under 2 MB.' },
 };
 
-export default async function AdminPage({ searchParams }: { searchParams: { saved?: string; error?: string; bulk?: string; skipped?: string } }) {
+export default async function AdminPage({ searchParams }: { searchParams: { saved?: string; error?: string; bulk?: string; skipped?: string; q?: string; who?: string } }) {
   const me = await requireProfile(['admin']);
   const admin = createSupabaseAdmin();
   const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -26,6 +26,17 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
   ]);
   const list = (listRes.data ?? []) as Entry[];
   const profiles = new Map(((profilesRes.data ?? []) as Profile[]).map((p) => [p.email, p]));
+  const q = (searchParams.q ?? '').trim().toLowerCase();
+  const who = searchParams.who ?? '';
+  const shown = list.filter((e) => {
+    if (q && !`${e.full_name ?? ''} ${e.email} ${e.track ?? ''}`.toLowerCase().includes(q)) return false;
+    if (who === 'in' && !profiles.has(e.email)) return false;
+    if (who === 'out' && profiles.has(e.email)) return false;
+    if (who === 'students' && e.role !== 'student') return false;
+    if (who === 'staff' && e.role === 'student') return false;
+    return true;
+  });
+  const signedIn = list.filter((e) => profiles.has(e.email)).length;
   const messagesToday = (usageRes.data ?? []).reduce((a, r) => a + (r.count as number), 0);
   const notice = searchParams.bulk !== undefined
     ? {
@@ -102,6 +113,25 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
 
         <section className="stack">
           <h2 style={{ fontSize: 20 }}>Approved people</h2>
+          <form method="get" className="inline-form">
+            <label className="field" style={{ flex: '3 1 260px' }} htmlFor="s-q">
+              Search
+              <input className="input" id="s-q" name="q" defaultValue={searchParams.q ?? ''} placeholder="Name, email or track" />
+            </label>
+            <label className="field" style={{ flex: '1 1 170px' }} htmlFor="s-who">
+              Show
+              <select className="select" id="s-who" name="who" defaultValue={who}>
+                <option value="">Everyone</option>
+                <option value="in">Signed in</option>
+                <option value="out">Not signed in yet</option>
+                <option value="students">Students only</option>
+                <option value="staff">Mentors and admins</option>
+              </select>
+            </label>
+            <button className="btn btn-primary" type="submit">Search</button>
+            {(q || who) && <a className="btn btn-line" href="/admin">Clear</a>}
+          </form>
+          <p className="muted small">Showing {shown.length} of {list.length} · {signedIn} signed in</p>
           <div className="table-wrap">
             <table>
               <thead><tr><th>Person</th><th>Role</th><th>Track</th><th>Project</th><th>Signed in</th><th></th></tr></thead>
@@ -109,7 +139,10 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
                 {list.length === 0 && (
                   <tr><td colSpan={6} className="muted">No one yet. Approve your first student above.</td></tr>
                 )}
-                {list.map((e) => {
+                {list.length > 0 && shown.length === 0 && (
+                  <tr><td colSpan={6} className="muted">No one matches. Check the spelling or clear the search.</td></tr>
+                )}
+                {shown.map((e) => {
                   const p = profiles.get(e.email);
                   const project = getProject(p?.project_id);
                   return (

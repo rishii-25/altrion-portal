@@ -58,8 +58,7 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
       {state.ok && <p className="alert ok" role="status">{state.ok}</p>}
 
       <p className="small muted">
-        Only approved students and mentors can sign in. Not approved yet? Apply at{' '}
-        <a href="https://altrionhq.vercel.app">altrionhq.vercel.app</a>.
+        Only registered Winter Cohort 01 students and mentors can sign in. Registrations for this cohort are closed. Use the Gmail you registered with.
       </p>
     </div>
   );

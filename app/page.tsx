@@ -7,7 +7,7 @@ import { getProfile, homeFor } from '@/lib/session';
 export const dynamic = 'force-dynamic';
 
 const ERRORS: Record<string, string> = {
-  not_approved: 'That account is not approved yet. If you applied, you will hear from altrionhq@gmail.com.',
+  not_approved: 'That account is not on the Winter Cohort 01 list. Sign in with the Gmail you registered with, or email altrionhq@gmail.com with your name and registered email.',
   link: 'That sign-in link has expired or was already used. Request a new one.',
 };
 
