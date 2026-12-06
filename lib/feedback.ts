@@ -13,6 +13,9 @@ export type Feedback = {
   display_name: string;
   college: string | null;
   hidden: boolean;
+  helped_text?: string | null;
+  most_useful?: string | null;
+  review_rating?: number | null;
   created_at: string;
 };
 

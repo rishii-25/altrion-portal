@@ -3,6 +3,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import { claimCertificate, type ClaimState } from '@/app/actions/student';
 import StarInput from './StarInput';
+import { MOST_USEFUL } from '@/content/feedback-options';
 
 const NameCtx = createContext<{ name: string; setName: (s: string) => void }>({ name: '', setName: () => {} });
 
@@ -37,6 +38,20 @@ export function ClaimForm() {
         <p className="small muted">Honest feedback helps us improve the next cohort. Your rating doesn’t affect your certificate in any way.</p>
         <StarInput name="rating" label="Overall, how was the Altrion cohort?" />
         <StarInput name="tutor_rating" label="How helpful was the AI tutor?" />
+        <StarInput name="review_rating" label="How useful was the feedback on your weekly submissions?" />
+        <label htmlFor="fb-helped" className="claim-label">How did Altrion help you? <span className="muted small">(in your own words)</span></label>
+        <textarea id="fb-helped" name="helped_text" className="textarea" rows={3} minLength={20} maxLength={600} required placeholder="e.g. It helped me pick VLSI as my direction, and I now have a real project on GitHub that I can explain in interviews." />
+        <fieldset className="stars-field">
+          <legend className="claim-label">Which part helped you the most?</legend>
+          <div className="fb-chips">
+            {MOST_USEFUL.map((h) => (
+              <label key={h.id} className="fb-chip">
+                <input type="radio" name="most_useful" value={h.id} />
+                <span>{h.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <label htmlFor="fb-review" className="claim-label">What did you build, and what did you learn?</label>
         <textarea id="fb-review" name="review" className="textarea" rows={4} minLength={30} maxLength={600} required placeholder="e.g. I built a single-cycle RISC-V core in Verilog. I finally understood how the datapath and control fit together, and learned to debug with GTKWave." />
         <label htmlFor="fb-improve" className="claim-label">

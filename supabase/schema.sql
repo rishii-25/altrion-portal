@@ -197,6 +197,9 @@ create table if not exists public.feedback (
   display_name text not null,
   college      text,
   hidden       boolean not null default false,                      -- staff hide spam or abuse only
+  helped_text   text,                                               -- how Altrion helped, in their own words
+  most_useful   text,                                               -- most useful part (option id)
+  review_rating int check (review_rating between 1 and 5),          -- AI review feedback
   created_at   timestamptz not null default now()
 );
 alter table public.feedback enable row level security;

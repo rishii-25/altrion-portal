@@ -9,6 +9,7 @@ import { canSwitchProject, loadProgress } from '@/lib/progress';
 import { finalDeadline, fmtDate, submissionsClosed } from '@/lib/schedule';
 import { firstName, getProfile } from '@/lib/session';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
+import { MOST_USEFUL } from '@/content/feedback-options';
 
 export async function chooseProject(form: FormData) {
   const profile = await getProfile();
@@ -144,6 +145,12 @@ export async function claimCertificate(_prev: ClaimState, form: FormData): Promi
   const tutorRating = Number(form.get('tutor_rating'));
   if (!(rating >= 1 && rating <= 5)) return { error: 'Pick a star rating for the cohort.' };
   if (!(tutorRating >= 1 && tutorRating <= 5)) return { error: 'Pick a star rating for the AI tutor.' };
+  const reviewRating = Number(form.get('review_rating'));
+  if (!(reviewRating >= 1 && reviewRating <= 5)) return { error: 'Pick a star rating for the feedback on your submissions.' };
+  const helpedText = String(form.get('helped_text') || '').replace(/\s+/g, ' ').trim();
+  if (helpedText.length < 20) return { error: 'Tell us in a sentence or two how Altrion helped you (20+ characters).' };
+  const mostUseful = String(form.get('most_useful') || '');
+  if (!MOST_USEFUL.some((h) => h.id === mostUseful)) return { error: 'Pick the part that helped you the most.' };
   const review = String(form.get('review') || '').replace(/\s+/g, ' ').trim();
   if (review.length < 30) return { error: 'Write at least a couple of sentences on what you built and learned (30+ characters).' };
   const improve = String(form.get('improve') || '').trim().slice(0, 600) || null;
@@ -155,7 +162,7 @@ export async function claimCertificate(_prev: ClaimState, form: FormData): Promi
 
   // Feedback first, so every certificate comes with one. Ratings never change whether the certificate is issued.
   const admin = createSupabaseAdmin();
-  const { error: fbErr } = await admin.from('feedback').upsert({
+  const base = {
     user_id: profile.id,
     project_id: project.id,
     track: project.track,
@@ -166,7 +173,13 @@ export async function claimCertificate(_prev: ClaimState, form: FormData): Promi
     public_ok: form.get('public_ok') === 'yes',
     display_name: name,
     college,
-  });
+  };
+  let { error: fbErr } = await admin.from('feedback').upsert({ ...base, helped_text: helpedText.slice(0, 600), most_useful: mostUseful, review_rating: reviewRating });
+  // If the new columns aren't added in Supabase yet, still save the core feedback so no certificate is blocked.
+  if (fbErr && /column|schema cache/i.test(fbErr.message || '')) {
+    console.error('feedback impact columns missing: run supabase/add-feedback-impact.sql', fbErr.message);
+    ({ error: fbErr } = await admin.from('feedback').upsert(base));
+  }
   if (fbErr) {
     console.error('feedback save failed', fbErr);
     return { error: 'Couldn’t save your feedback right now. Try again in a minute.' };
