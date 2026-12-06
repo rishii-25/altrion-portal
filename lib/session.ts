@@ -11,6 +11,8 @@ export type Profile = {
   track: string | null;
   project_id: string | null;
   project_started_at: string | null;
+  /** 1 = first project; 2+ = a next project unlocked after finishing the previous one. */
+  round?: number | null;
   last_active_at: string | null;
 };
 

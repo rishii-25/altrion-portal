@@ -676,3 +676,13 @@ details.career-track summary{cursor:pointer;font-weight:600;font-size:16.5px}
 .career-role{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
 .career-role h4{font-size:15.5px}
 .career-role p{margin-top:6px}
+/* Next project (payment) */
+.np-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+.np-pay{text-align:center;display:grid;justify-items:center;gap:6px}
+.np-price{font:800 40px var(--font-display),sans-serif;color:#fff;line-height:1}
+.np-qr{width:100%;max-width:260px;height:auto;border-radius:12px;background:#fff;padding:10px;margin:8px 0}
+.np-phone{display:grid;justify-items:center;gap:6px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line2);width:100%}
+.np-steps{margin:0 0 16px;padding-left:20px;display:grid;gap:6px}
+.next-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;border:1px solid #3B82F6;background:linear-gradient(120deg,rgba(37,99,235,.22),rgba(37,99,235,.06))}
+.next-cta b{font-size:17px;color:#fff}
+@media (max-width:720px){.np-grid{grid-template-columns:1fr}}

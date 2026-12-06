@@ -11,13 +11,16 @@ import TutorChat from '@/components/TutorChat';
 import { otherAiPrompt } from '@/lib/tutor';
 import { FREE_MESSAGES, hasWorkingKey } from '@/lib/own-key';
 import WeekFlow from '@/components/WeekFlow';
-import { cohortWeek, daysUntilDue, dueDate, fmtDate } from '@/lib/schedule';
+import { cohortWeek, daysUntilDue, dueDate, fmtDate, startFor } from '@/lib/schedule';
 import { getProject, TRACKS } from '@/content/projects';
 import { loadProgress, STATE_BADGE, STATE_LABEL } from '@/lib/progress';
 import { aiWaiting } from '@/lib/review';
 import AutoReview from '@/components/AutoReview';
 import { firstName, requireProfile, touchActivity } from '@/lib/session';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
+import { getCertificateForUser } from '@/lib/certificates';
+import { nextProjectState, payProps } from '@/lib/next-project';
+import NextProjectCta from '@/components/NextProjectCta';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +45,9 @@ export default async function Dashboard() {
   const needsKey = FREE_MESSAGES() === 0 && !keyOk;
   const history = ((chatRes.data ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse();
   const allSubmitted = progress.current >= 4;
+  const claimed = progress.complete ? Boolean(await getCertificateForUser(profile.id, project.id)) : false;
+  const next = claimed ? await nextProjectState(profile) : null;
+  const start = startFor(profile);
   const pendingAi = progress.rows.find(aiWaiting);
 
   return (
@@ -57,12 +63,13 @@ export default async function Dashboard() {
               <p className="muted">{TRACKS[project.track].name} track · {project.level}</p>
             </div>
             {progress.complete && (
-              <Link className="btn btn-primary" href="/certificate">Get your certificate</Link>
+              <Link className="btn btn-primary" href="/certificate">{claimed ? 'View your certificate' : 'Get your certificate'}</Link>
             )}
           </section>
+          {next?.tableReady && <NextProjectCta pending={next.pending} {...payProps(profile, next.rejected)} />}
 
           <GettingStarted keyConnected={keyOk} week1Submitted={progress.rows.length > 0} />
-          <DeadlineCard approved={progress.approved} complete={progress.complete} />
+          <DeadlineCard approved={progress.approved} complete={progress.complete} start={start} />
           <SupportCard />
 
           {nudges.length > 0 && (
@@ -112,13 +119,13 @@ export default async function Dashboard() {
                   <div>
                     <p className="muted small">This week · Week {idx + 1}</p>
                     <h2 style={{ fontSize: 22, marginTop: 2 }}>{m.title}</h2>
-                    {cohortWeek() >= 0 && (
-                      <p className={`small ${daysUntilDue(idx) < 0 ? 'due-late' : daysUntilDue(idx) <= 2 ? 'due-soon' : 'muted'}`} style={{ marginTop: 4 }}>
-                        {daysUntilDue(idx) < 0
-                          ? `Was due ${fmtDate(dueDate(idx))}: catch up when you can`
-                          : daysUntilDue(idx) === 0
-                            ? `Due today (${fmtDate(dueDate(idx))})`
-                            : `Due ${fmtDate(dueDate(idx))} · ${daysUntilDue(idx)} day${daysUntilDue(idx) === 1 ? '' : 's'} left`}
+                    {cohortWeek(Date.now(), start) >= 0 && (
+                      <p className={`small ${daysUntilDue(idx, Date.now(), start) < 0 ? 'due-late' : daysUntilDue(idx, Date.now(), start) <= 2 ? 'due-soon' : 'muted'}`} style={{ marginTop: 4 }}>
+                        {daysUntilDue(idx, Date.now(), start) < 0
+                          ? `Was due ${fmtDate(dueDate(idx, start))}: catch up when you can`
+                          : daysUntilDue(idx, Date.now(), start) === 0
+                            ? `Due today (${fmtDate(dueDate(idx, start))})`
+                            : `Due ${fmtDate(dueDate(idx, start))} · ${daysUntilDue(idx, Date.now(), start)} day${daysUntilDue(idx, Date.now(), start) === 1 ? '' : 's'} left`}
                       </p>
                     )}
                   </div>

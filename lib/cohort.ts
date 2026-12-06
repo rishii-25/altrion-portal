@@ -1,7 +1,7 @@
 // Builds one progress summary per student, used by the Progress dashboard, CSV export and daily digest.
 import { getProject, TRACKS, type TrackId } from '@/content/projects';
 import { summarize, type MilestoneState, type ProgressRow } from './progress';
-import { cohortWeek } from './schedule';
+import { cohortWeek, startFor } from './schedule';
 import type { Profile } from './session';
 import { createSupabaseAdmin } from './supabase/server';
 
@@ -66,7 +66,7 @@ export async function loadCohort(): Promise<{ students: StudentRow[]; rows: Prog
     else if (sum.approved >= 4) standing = 'completed';
     else if (sum.states.includes('submitted')) standing = 'waiting';
     else if (sum.states.includes('changes_requested')) standing = 'changes';
-    else if (week >= 0 && sum.approved < Math.min(week, 4)) standing = 'behind';
+    else if (sum.approved < Math.min(cohortWeek(Date.now(), startFor(profile)), 4)) standing = 'behind'; // a next project uses its own calendar
     else if (lastActiveDays === null || lastActiveDays >= 3) standing = 'inactive';
     else standing = 'on_track';
 

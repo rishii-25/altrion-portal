@@ -3,7 +3,7 @@ import { getProject } from '@/content/projects';
 import { loadCohort, STANDING_LABEL } from '@/lib/cohort';
 import { escapeHtml as esc, notifyReminder, sendDigest } from '@/lib/mail';
 import { runReviewBacklog } from '@/lib/review';
-import { cohortStart, cohortWeek, daysUntilDue, dueDate, fmtDate } from '@/lib/schedule';
+import { cohortStart, cohortWeek, daysUntilDue, dueDate, fmtDate, startFor } from '@/lib/schedule';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +26,7 @@ export async function GET(request: NextRequest) {
   const t0 = Date.now();
   const admin = createSupabaseAdmin();
   const { students, rows, week } = await loadCohort();
+  const cohortWeekNow = week;
 
   // ---- 1. Inactive flags + nudges
   const { data: openFlags } = await admin.from('flags').select('user_id').eq('kind', 'inactive').eq('resolved', false);
@@ -49,10 +50,15 @@ export async function GET(request: NextRequest) {
 
   for (const s of students) {
     const name = (s.profile.full_name || '').split(' ')[0] || 'there';
+    const round = s.profile.round ?? 1;
+    // A next project runs on its own calendar, and its reminders are tracked separately (kind suffix -r2, -r3…).
+    const start = startFor(s.profile);
+    const week = round > 1 ? cohortWeek(Date.now(), start) : cohortWeekNow;
+    const sfx = round > 1 ? `-r${round}` : '';
     const base = { userId: s.profile.id, to: s.profile.email, name };
     if (!s.projectTitle) {
-      if (week >= 0 || daysToStart <= 2) {
-        todo.push({ ...base, week: 0, kind: 'pick', subject: 'Altrion: pick your project to get started', title: 'Pick your project', lines: ['You haven’t chosen your project yet. Sign in, open your track and pick the one that matches your level (Beginner, Intermediate or Advanced).', 'Each week starts with “Learn the basics first”, so you can begin from scratch.'], nudge: 'Pick your project to get started.' });
+      if (round > 1 || week >= 0 || daysToStart <= 2) {
+        todo.push({ ...base, week: 0, kind: `pick${sfx}`, subject: 'Altrion: pick your project to get started', title: 'Pick your project', lines: ['You haven’t chosen your project yet. Sign in, open your track and pick the one that matches your level (Beginner, Intermediate or Advanced).', 'Each week starts with “Learn the basics first”, so you can begin from scratch.'], nudge: 'Pick your project to get started.' });
       }
       continue;
     }
@@ -63,12 +69,12 @@ export async function GET(request: NextRequest) {
     const project = getProject(s.profile.project_id)!;
     const title = project.milestones[c].title;
     if (c < week) {
-      todo.push({ ...base, week: c, kind: 'behind', subject: `Altrion: Week ${c + 1} is overdue, let’s catch up`, title: `Catch up on Week ${c + 1}`, lines: [`Week ${c + 1}, <b>${esc(title)}</b>, was due on ${fmtDate(dueDate(c))}. You can still finish it: the cohort is self-paced, the deadlines just keep you moving.`, 'Start with Step 1 on your Project page, and ask the tutor “Make me a plan for this week” if you’re short on time.'], nudge: `Week ${c + 1} was due ${fmtDate(dueDate(c))}. Catch up with a small task today.` });
+      todo.push({ ...base, week: c, kind: `behind${sfx}`, subject: `Altrion: Week ${c + 1} is overdue, let’s catch up`, title: `Catch up on Week ${c + 1}`, lines: [`Week ${c + 1}, <b>${esc(title)}</b>, was due on ${fmtDate(dueDate(c, start))}. You can still finish it: the cohort is self-paced, the deadlines just keep you moving.`, 'Start with Step 1 on your Project page, and ask the tutor “Make me a plan for this week” if you’re short on time.'], nudge: `Week ${c + 1} was due ${fmtDate(dueDate(c, start))}. Catch up with a small task today.` });
     } else if (c === week) {
-      const d = daysUntilDue(week);
+      const d = daysUntilDue(week, Date.now(), start);
       if (d === 2 || d === 0) {
-        const when = d === 0 ? 'today' : `in 2 days (${fmtDate(dueDate(week))})`;
-        todo.push({ ...base, week, kind: d === 0 ? 'due0' : 'due2', subject: `Altrion: Week ${week + 1} is due ${d === 0 ? 'today' : 'in 2 days'}`, title: `Week ${week + 1} due ${when}`, lines: [`<b>${esc(title)}</b> is due ${when}.`, st === 'changes_requested' ? 'You have feedback to fix first; it’s on your Project page.' : 'Finish the tasks, upload your work to GitHub and submit the folder link (Step 5 on your Project page).'], nudge: `Week ${week + 1} is due ${when}.` });
+        const when = d === 0 ? 'today' : `in 2 days (${fmtDate(dueDate(week, start))})`;
+        todo.push({ ...base, week, kind: (d === 0 ? 'due0' : 'due2') + sfx, subject: `Altrion: Week ${week + 1} is due ${d === 0 ? 'today' : 'in 2 days'}`, title: `Week ${week + 1} due ${when}`, lines: [`<b>${esc(title)}</b> is due ${when}.`, st === 'changes_requested' ? 'You have feedback to fix first; it’s on your Project page.' : 'Finish the tasks, upload your work to GitHub and submit the folder link (Step 5 on your Project page).'], nudge: `Week ${week + 1} is due ${when}.` });
       }
     }
   }

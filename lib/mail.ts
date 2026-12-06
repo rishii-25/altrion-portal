@@ -150,3 +150,45 @@ export async function notifyCertificateUnlocked(opts: { to: string; studentName:
     )
   );
 }
+
+/** A student paid for their next project: tell the admins to check the UTR and unlock it. */
+export async function notifyNextProjectRequest(opts: { name: string; email: string; utr: string; payer: string; finished: string; track: string; price: number }) {
+  await send(
+    reviewers(),
+    `Altrion: next-project payment from ${opts.name}`,
+    layout(
+      'New next-project request',
+      `<p style="margin:0 0 8px"><b>${esc(opts.name)}</b> (${esc(opts.email)}) finished <b>${esc(opts.finished)}</b> and paid ₹${opts.price} for their next project.</p>
+       <p style="margin:0 0 8px">UTR / reference: <b>${esc(opts.utr)}</b><br>Name on UPI: <b>${esc(opts.payer)}</b><br>Track they want: <b>${esc(opts.track)}</b></p>
+       <p style="margin:0">Check the payment in your UPI app, then approve it in the portal (you can change the track there).</p>`,
+      { label: 'Open next-project requests', href: `${SITE}/admin/next-projects` }
+    )
+  );
+}
+
+export async function notifyNextProjectApproved(opts: { to: string; studentName: string; trackName: string }) {
+  await send(
+    opts.to,
+    'Altrion: your next project is unlocked',
+    layout(
+      'Your next project is unlocked',
+      `<p style="margin:0 0 8px">Hi ${esc(opts.studentName)}, your payment is confirmed. You can now pick your next <b>${esc(opts.trackName)}</b> project.</p>
+       <p style="margin:0">It works just like your first one: 4 weekly milestones, the AI tutor and reviews, and a new certificate at the end. Your 4 weeks start the day you pick the project.</p>`,
+      { label: 'Pick my next project', href: `${SITE}/onboarding` }
+    )
+  );
+}
+
+export async function notifyNextProjectRejected(opts: { to: string; studentName: string; reason: string }) {
+  await send(
+    opts.to,
+    'Altrion: we couldn’t confirm your payment',
+    layout(
+      'We couldn’t confirm your payment',
+      `<p style="margin:0 0 8px">Hi ${esc(opts.studentName)}, we couldn’t match your next-project payment.</p>
+       ${opts.reason ? `<p style="margin:0 0 8px;padding:10px 12px;background:#F1F5FF;border-radius:8px">${esc(opts.reason)}</p>` : ''}
+       <p style="margin:0">Please check the UTR / reference number in your UPI app and send it again, or reply to this email with a screenshot of the payment.</p>`,
+      { label: 'Send it again', href: `${SITE}/next-project` }
+    )
+  );
+}

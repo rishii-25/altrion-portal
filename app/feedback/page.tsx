@@ -57,7 +57,7 @@ export default async function FeedbackPage() {
       <div className="stack">
         {rows.length === 0 && <p className="card muted">No feedback yet. Students give it when they claim their certificate.</p>}
         {rows.map((r) => (
-          <article key={r.user_id} className="card" style={{ opacity: r.hidden ? 0.55 : 1 }}>
+          <article key={`${r.user_id}-${r.project_id}`} className="card" style={{ opacity: r.hidden ? 0.55 : 1 }}>
             <div className="ms-head">
               <div>
                 <p className="muted small">{r.display_name}{r.college ? ` · ${r.college}` : ''} · {getProject(r.project_id)?.title ?? r.project_id}</p>
@@ -71,6 +71,7 @@ export default async function FeedbackPage() {
                 {r.hidden && <span className="badge bad">Hidden</span>}
                 <form action={toggleFeedbackHidden}>
                   <input type="hidden" name="user_id" value={r.user_id} />
+                  <input type="hidden" name="project_id" value={r.project_id} />
                   <input type="hidden" name="hidden" value={r.hidden ? 'false' : 'true'} />
                   <button className="btn btn-line btn-sm" type="submit">{r.hidden ? 'Unhide' : 'Hide (spam/abuse)'}</button>
                 </form>

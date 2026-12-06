@@ -57,7 +57,7 @@ export async function renderCertificate(rawCode: string, scale = 1, strict = fal
             <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: 5 }}>ALTRION</div>
           </div>
           <div style={{ fontSize: 28, fontWeight: 700, marginTop: 34 }}>{cert.cohort}</div>
-          <div style={{ fontSize: 17, color: '#BFDBFE', marginTop: 8 }}>{`${fmt(cohortStart())} to ${fmt(dueDate(3))}`}</div>
+          <div style={{ fontSize: 17, color: '#BFDBFE', marginTop: 8 }}>{`${fmt(cert.started_at ? new Date(cert.started_at) : cohortStart())} to ${fmt(dueDate(3, cert.started_at ? new Date(cert.started_at) : cohortStart()))}`}</div>
           <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto' }}>
             <div style={{ display: 'flex', width: 132, height: 132, background: '#fff', borderRadius: 10, padding: 9 }}>
               <img src={qr} width={114} height={114} />

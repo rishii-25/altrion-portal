@@ -3,6 +3,7 @@ import Shell from '@/components/Shell';
 import SubmitForm from '@/components/SubmitForm';
 import { requestHumanReview } from '@/app/actions/student';
 import SplitView from '@/components/SplitView';
+import { startFor } from '@/lib/schedule';
 import DeadlineStrip from '@/components/DeadlineStrip';
 import TutorChat from '@/components/TutorChat';
 import { otherAiPrompt } from '@/lib/tutor';
@@ -49,7 +50,7 @@ export default async function ProjectPage() {
       <SplitView tutor={<TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} needsKey={needsKey} altPrompt={otherAiPrompt(project, Math.min(progress.current, 3))} />}>
         <div className="stack">
           <AutoReview waiting={Boolean(pendingAi)} submittedAt={pendingAi?.submitted_at ?? null} />
-          <DeadlineStrip />
+          <DeadlineStrip start={startFor(profile)} />
           <section className="card">
             <p className="muted small">{TRACKS[project.track].name} track · {project.level}</p>
             <h1 style={{ fontSize: 'clamp(24px,3vw,32px)', margin: '4px 0 10px' }}>{project.title}</h1>

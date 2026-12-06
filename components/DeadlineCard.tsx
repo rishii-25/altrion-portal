@@ -2,21 +2,22 @@ import Countdown from './Countdown';
 import { cohortStart, cohortWeek, dueEnd, finalDeadline, fmtDate, submissionsClosed } from '@/lib/schedule';
 
 /** Cohort calendar with live countdowns: the current week's due date and the final deadline. */
-export default function DeadlineCard({ approved, complete }: { approved: number; complete: boolean }) {
+export default function DeadlineCard({ approved, complete, start = cohortStart() }: { approved: number; complete: boolean; start?: Date }) {
   const now = Date.now();
-  const week = cohortWeek(now); // -1 before start, 0..3 during, 4 after Week 4
-  const final = finalDeadline();
-  const closed = submissionsClosed(now);
+  const own = start.getTime() !== cohortStart().getTime(); // a next project on its own schedule
+  const week = cohortWeek(now, start); // -1 before start, 0..3 during, 4 after Week 4
+  const final = finalDeadline(own ? start : undefined);
+  const closed = submissionsClosed(now, own ? start : undefined);
   const points = [
-    { label: 'Start', date: cohortStart() },
-    ...[0, 1, 2, 3].map((i) => ({ label: `Week ${i + 1} due`, date: dueEnd(i) })),
+    { label: 'Start', date: start },
+    ...[0, 1, 2, 3].map((i) => ({ label: `Week ${i + 1} due`, date: dueEnd(i, start) })),
     { label: 'Final deadline', date: final },
   ];
   const passed = points.filter((p) => p.date.getTime() <= now).length;
 
   let main: { title: string; to: Date; note: string };
-  if (week < 0) main = { title: 'Cohort starts in', to: cohortStart(), note: `Week 1 opens on ${fmtDate(cohortStart())}. Pick your project and connect the AI tutor before then.` };
-  else if (week <= 3) main = { title: `Week ${week + 1} is due in`, to: dueEnd(week), note: `Cohort pace: Week ${week + 1} by ${fmtDate(dueEnd(week))}, 11:59 pm. You have ${approved} of 4 weeks approved.` };
+  if (week < 0) main = { title: 'Cohort starts in', to: start, note: `Week 1 opens on ${fmtDate(start)}. Pick your project and connect the AI tutor before then.` };
+  else if (week <= 3) main = { title: `Week ${week + 1} is due in`, to: dueEnd(week, start), note: `${own ? 'Your pace' : 'Cohort pace'}: Week ${week + 1} by ${fmtDate(dueEnd(week, start))}, 11:59 pm. You have ${approved} of 4 weeks approved.` };
   else main = { title: 'Final deadline in', to: final, note: 'Grace week: submit any remaining weeks before the final deadline.' };
 
   return (

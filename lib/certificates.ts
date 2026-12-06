@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { getProject } from '@/content/projects';
 import { notifyCertificate, notifyCertificateUnlocked } from './mail';
 import { loadProgress } from './progress';
+import { startFor } from './schedule';
 import { createSupabaseAdmin } from './supabase/server';
 
 export type Certificate = {
@@ -19,6 +20,8 @@ export type Certificate = {
   avg_score: number | null;
   issued_at: string;
   revoked: boolean;
+  /** First day of this project's 4 weeks (set for next projects; null = the cohort's start). */
+  started_at?: string | null;
 };
 
 export const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://altrion-portal.vercel.app';
@@ -53,10 +56,19 @@ export async function getCertificateByCode(code: string): Promise<Certificate | 
   return (data as Certificate) ?? null;
 }
 
-export async function getCertificateForUser(userId: string): Promise<Certificate | null> {
+/** The student's certificate for one project (or their latest one when no project is given). */
+export async function getCertificateForUser(userId: string, projectId?: string | null): Promise<Certificate | null> {
   const admin = createSupabaseAdmin();
-  const { data } = await admin.from('certificates').select('*').eq('user_id', userId).maybeSingle();
+  let q = admin.from('certificates').select('*').eq('user_id', userId);
+  if (projectId) q = q.eq('project_id', projectId);
+  const { data } = await q.order('issued_at', { ascending: false }).limit(1).maybeSingle();
   return (data as Certificate) ?? null;
+}
+
+/** Every certificate the student has earned, newest first. */
+export async function certificatesForUser(userId: string): Promise<Certificate[]> {
+  const { data } = await createSupabaseAdmin().from('certificates').select('*').eq('user_id', userId).eq('revoked', false).order('issued_at', { ascending: false });
+  return (data as Certificate[]) ?? [];
 }
 
 /** Average AI score across the four weeks, and whether it earns "with Distinction". */
@@ -92,12 +104,11 @@ export async function announceUnlock(userId: string, comment?: string | null) {
 /** Issues the certificate with the name the student entered. Only after all four weeks are approved, and only once. */
 export async function issueCertificate(userId: string, fullName: string): Promise<{ cert?: Certificate; error?: string }> {
   const admin = createSupabaseAdmin();
-  const existing = await getCertificateForUser(userId);
-  if (existing) return { cert: existing };
-
-  const { data: profile } = await admin.from('profiles').select('id, email, full_name, project_id').eq('id', userId).single();
+  const { data: profile } = await admin.from('profiles').select('id, email, full_name, project_id, project_started_at, round').eq('id', userId).single();
   const project = getProject(profile?.project_id);
   if (!profile || !project) return { error: 'Choose your project first.' };
+  const existing = await getCertificateForUser(userId, project.id);
+  if (existing) return { cert: existing };
   const progress = await loadProgress(userId, project.id);
   if (!progress.complete) return { error: 'Complete all four weeks to unlock your certificate.' };
 
@@ -116,16 +127,22 @@ export async function issueCertificate(userId: string, fullName: string): Promis
       cohort: COHORT_NAME,
       distinction,
       avg_score: avg,
+      started_at: (profile.round ?? 1) > 1 ? startFor(profile).toISOString() : null,
     };
-    const { data, error } = await admin.from('certificates').insert(row).select('*').single();
+    let { data, error } = await admin.from('certificates').insert(row).select('*').single();
+    // Before supabase/add-next-project.sql is run the started_at column doesn't exist: issue without it.
+    if (error && /started_at/.test(error.message || '')) {
+      const { started_at: _s, ...plain } = row;
+      ({ data, error } = await admin.from('certificates').insert(plain).select('*').single());
+    }
     if (!error && data) {
       const cert = data as Certificate;
       await notifyCertificate({ to: profile.email, studentName: fullName.split(' ')[0], projectTitle: project.title, code: cert.code, distinction: cert.distinction });
       return { cert };
     }
-    // Unique clash on user_id means another request issued it first.
-    if (error?.code === '23505' && /user_id/.test(error.message)) {
-      const again = await getCertificateForUser(userId);
+    // Unique clash on the student (and project) means another request issued it first.
+    if (error?.code === '23505' && /user/.test(error.message)) {
+      const again = await getCertificateForUser(userId, project.id);
       return again ? { cert: again } : { error: 'Please refresh the page.' };
     }
     if (error && error.code !== '23505') {

@@ -197,7 +197,9 @@ export async function runAiReviews() {
 export async function toggleFeedbackHidden(form: FormData) {
   await requireStaff();
   const admin = createSupabaseAdmin();
-  await admin.from('feedback').update({ hidden: form.get('hidden') === 'true' }).eq('user_id', String(form.get('user_id')));
+  let q = admin.from('feedback').update({ hidden: form.get('hidden') === 'true' }).eq('user_id', String(form.get('user_id')));
+  if (form.get('project_id')) q = q.eq('project_id', String(form.get('project_id')));
+  await q;
   revalidatePath('/feedback');
   revalidatePath('/reviews');
 }

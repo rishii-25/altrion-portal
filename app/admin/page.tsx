@@ -37,6 +37,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
     return true;
   });
   const signedIn = list.filter((e) => profiles.has(e.email)).length;
+  const { count: nextPending } = await admin.from('project_unlocks').select('id', { count: 'exact', head: true }).eq('status', 'pending');
   const messagesToday = (usageRes.data ?? []).reduce((a, r) => a + (r.count as number), 0);
   const notice = searchParams.bulk !== undefined
     ? {
@@ -57,6 +58,11 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
       </div>
 
       <div className="stack">
+        {(nextPending ?? 0) > 0 && (
+          <a className="alert info" href="/admin/next-projects" style={{ display: 'block', textDecoration: 'none' }}>
+            <b>{nextPending} next-project payment{nextPending === 1 ? '' : 's'} waiting.</b> Check the UTR and unlock →
+          </a>
+        )}
         <section className="card">
           <h2 style={{ fontSize: 20, marginBottom: 6 }}>Approve someone</h2>
           <p className="muted small" style={{ marginBottom: 14 }}>Only emails on this list can sign in. Saving an existing email updates their role and track.</p>

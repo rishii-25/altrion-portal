@@ -36,10 +36,10 @@ export async function publicReviews(): Promise<{ avg: number | null; tutorAvg: n
   const admin = createSupabaseAdmin();
   const [fb, certs] = await Promise.all([
     admin.from('feedback').select('*').eq('hidden', false).order('created_at', { ascending: false }),
-    admin.from('certificates').select('user_id, code, distinction, revoked'),
+    admin.from('certificates').select('user_id, project_id, code, distinction, revoked'),
   ]);
   const rows = (fb.data as Feedback[]) ?? [];
-  const byUser = new Map((certs.data ?? []).filter((c) => !c.revoked).map((c) => [c.user_id as string, c]));
+  const byUser = new Map((certs.data ?? []).filter((c) => !c.revoked).map((c) => [`${c.user_id}:${c.project_id}`, c]));
   const avgOf = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
   const dist = [5, 4, 3, 2, 1].map((n) => rows.filter((r) => r.rating === n).length);
   return {
@@ -49,6 +49,6 @@ export async function publicReviews(): Promise<{ avg: number | null; tutorAvg: n
     dist,
     reviews: rows
       .filter((r) => r.public_ok)
-      .map((r) => ({ ...r, code: byUser.get(r.user_id)?.code ?? null, distinction: Boolean(byUser.get(r.user_id)?.distinction) })),
+      .map((r) => ({ ...r, code: byUser.get(`${r.user_id}:${r.project_id}`)?.code ?? null, distinction: Boolean(byUser.get(`${r.user_id}:${r.project_id}`)?.distinction) })),
   };
 }

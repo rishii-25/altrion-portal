@@ -8,6 +8,7 @@ import { getProject, TRACKS } from '@/content/projects';
 import {
   COHORT_NAME,
   DISTINCTION_SCORE,
+  certificatesForUser,
   getCertificateForUser,
   linkedInAddUrl,
   linkedInPostText,
@@ -19,7 +20,9 @@ import {
   type Certificate,
 } from '@/lib/certificates';
 import { loadProgress, type MilestoneState } from '@/lib/progress';
-import { dueDate, finalDeadline, fmtDate } from '@/lib/schedule';
+import { dueDate, finalDeadline, fmtDate, startFor } from '@/lib/schedule';
+import { nextProjectState, payProps } from '@/lib/next-project';
+import NextProjectCta from '@/components/NextProjectCta';
 import { requireProfile } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -41,7 +44,20 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
   const project = getProject(profile.project_id);
   if (!project) redirect('/onboarding');
 
-  const [progress, cert] = await Promise.all([loadProgress(profile.id, project.id), getCertificateForUser(profile.id)]);
+  const [progress, cert, allCerts] = await Promise.all([loadProgress(profile.id, project.id), getCertificateForUser(profile.id, project.id), certificatesForUser(profile.id)]);
+  const start = startFor(profile);
+  const own = (profile.round ?? 1) > 1 ? start : undefined;
+  const earlier = allCerts.filter((c) => c.project_id !== project.id);
+  const earlierList = earlier.length > 0 && (
+    <section className="card noprint" style={{ marginTop: 16 }}>
+      <h2 style={{ fontSize: 18 }}>Your earlier certificates</h2>
+      <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+        {earlier.map((c) => (
+          <li key={c.code}><a href={verifyUrl(c.code)}>{getProject(c.project_id)?.title ?? c.project_id}</a> · {c.code}{c.distinction ? ' · with Distinction' : ''}</li>
+        ))}
+      </ul>
+    </section>
+  );
   const first = (profile.full_name || '').split(' ')[0];
 
   // 3. Claimed: the real, verifiable certificate.
@@ -49,6 +65,7 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
     const verify = verifyUrl(cert.code);
     const title = `${project.title}: Altrion ${cert.cohort}${cert.distinction ? ' (with Distinction)' : ''}`;
     const postText = linkedInPostText(cert, project.title, TRACKS[project.track]?.name ?? project.track);
+    const next = await nextProjectState(profile);
     return (
       <Shell profile={profile} active="/certificate">
         <div className="cert-page">
@@ -65,11 +82,14 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
             <span><b>Interview prep unlocked.</b> Your pitch, resume points and interview questions for {project.title} are ready.</span>
             <span className="iv-go">Open →</span>
           </Link>
+          {next.tableReady && <NextProjectCta className="noprint" pending={next.pending} {...payProps(profile, next.rejected)} />}
+          <div style={{ height: 16 }} />
           <CertActions addUrl={linkedInAddUrl(cert, title)} postUrl={linkedInPostUrl(postText)} postText={postText} code={cert.code} />
           <CertificateView cert={cert} qr={await qrSvg(verify)} />
           <p className="noprint small muted" style={{ textAlign: 'center', marginTop: 12 }}>
             “Download PDF” saves your certificate as a landscape PDF, ready to print or share. Name wrong? Email altrionhq@gmail.com with your certificate ID.
           </p>
+          {earlierList}
         </div>
       </Shell>
     );
@@ -88,8 +108,9 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
     cohort: COHORT_NAME,
     distinction: progress.complete && distinction,
     avg_score: avg,
-    issued_at: (progress.complete ? new Date() : dueDate(3)).toISOString(),
+    issued_at: (progress.complete ? new Date() : dueDate(3, start)).toISOString(),
     revoked: false,
+    started_at: own ? start.toISOString() : null,
   };
 
   // 2. Unlocked: all four weeks approved, student enters the name and claims it.
@@ -153,13 +174,14 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
           </div>
           <div className="cert-lock-cta">
             <Link className={nextState === 'submitted' ? 'btn btn-line' : 'btn btn-primary'} href={cta.href}>{cta.label}</Link>
-            <p className="cert-lock-hint">Average score {DISTINCTION_SCORE}+ earns “with Distinction”. Final deadline: {fmtDate(finalDeadline())}.</p>
+            <p className="cert-lock-hint">Average score {DISTINCTION_SCORE}+ earns “with Distinction”. Final deadline: {fmtDate(finalDeadline(own))}.</p>
           </div>
         </section>
         <div className="cert-ghost" aria-hidden="true">
           <span className="cert-ghost-tag">Locked preview</span>
           <CertificateView cert={draft} qr={LOCK_TILE} draft nameNode="Your name here" />
         </div>
+        {earlierList}
       </div>
     </Shell>
   );

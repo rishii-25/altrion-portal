@@ -45,7 +45,8 @@ export default function CertificateView({ cert, qr, design, nameNode, draft = fa
   const track = TRACKS[cert.track as TrackId]?.name ?? cert.track;
   const url = verifyUrl(cert.code);
   const style = (design || process.env.CERT_DESIGN || 'panel').toLowerCase();
-  const dates = `${fmt(cohortStart())} to ${fmt(dueDate(3))}`;
+  const start = cert.started_at ? new Date(cert.started_at) : cohortStart();
+  const dates = `${fmt(start)} to ${fmt(dueDate(3, start))}`;
   const title = project?.title ?? cert.project_id;
 
   if (style === 'panel') {

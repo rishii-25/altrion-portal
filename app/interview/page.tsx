@@ -28,7 +28,7 @@ export default async function InterviewPage() {
   const profile = await requireProfile(['student']);
   const project = getProject(profile.project_id);
   if (!project) redirect('/onboarding');
-  const [cert, progress] = await Promise.all([getCertificateForUser(profile.id), loadProgress(profile.id, project.id)]);
+  const [cert, progress] = await Promise.all([getCertificateForUser(profile.id, project.id), loadProgress(profile.id, project.id)]);
 
   const pack = interviewPack(project, { repo: cert?.github_url, distinction: cert?.distinction, verify: cert ? verifyUrl(cert.code) : undefined });
   const total = pack.project.length + pack.concepts.length + pack.track.length + pack.behaviour.length;

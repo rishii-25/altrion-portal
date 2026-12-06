@@ -6,7 +6,7 @@ import { cleanCertName, issueCertificate } from '@/lib/certificates';
 import { checkGitHubLink } from '@/lib/github';
 import { notifySubmission } from '@/lib/mail';
 import { canSwitchProject, loadProgress } from '@/lib/progress';
-import { finalDeadline, fmtDate, submissionsClosed } from '@/lib/schedule';
+import { finalDeadline, fmtDate, startFor, submissionsClosed } from '@/lib/schedule';
 import { firstName, getProfile } from '@/lib/session';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 import { MOST_USEFUL } from '@/content/feedback-options';
@@ -15,12 +15,17 @@ export async function chooseProject(form: FormData) {
   const profile = await getProfile();
   if (!profile || profile.role !== 'student') redirect('/');
   const switching = Boolean(profile.project_id);
-  if (switching && !(await canSwitchProject(profile.id))) redirect('/dashboard');
+  if (switching && !(await canSwitchProject(profile.id, profile.project_id))) redirect('/dashboard');
   const project = getProject(String(form.get('project_id') || ''));
   // Students can only pick a project from the track they were approved for.
   if (!project || project.track !== profile.track) redirect('/onboarding');
   if (project.id === profile.project_id) redirect('/dashboard');
   const admin = createSupabaseAdmin();
+  // A next project can't repeat one they already finished.
+  if ((profile.round ?? 1) > 1) {
+    const { count } = await admin.from('progress').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).eq('project_id', project.id).eq('status', 'approved');
+    if ((count ?? 0) >= 4) redirect('/onboarding');
+  }
   await admin
     .from('profiles')
     .update({ project_id: project.id, project_started_at: new Date().toISOString(), last_active_at: new Date().toISOString() })
@@ -29,6 +34,8 @@ export async function chooseProject(form: FormData) {
     user_id: profile.id,
     message: switching
       ? `You switched to ${project.title}. Start Week 1 on the Project page. You can still change until you submit Week 1.`
+      : (profile.round ?? 1) > 1
+        ? `Your next project, ${project.title}, starts today. Your 4 weeks run from today, and the AI tutor and reviews work just like before.`
       : `Welcome to ${project.title}! First, connect your free Gemini key (tutor panel or Settings, 2 minutes) so the AI tutor can help you. Then start Week 1 on the Project page.`,
   });
   redirect('/dashboard');
@@ -42,7 +49,8 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
   const project = getProject(profile.project_id);
   if (!project) return { error: 'Choose your project first.' };
 
-  if (submissionsClosed()) return { error: `Submissions closed on ${fmtDate(finalDeadline())}. Work you submitted before then is still being reviewed.` };
+  const own = (profile.round ?? 1) > 1 ? startFor(profile) : undefined;
+  if (submissionsClosed(Date.now(), own)) return { error: `Submissions closed on ${fmtDate(finalDeadline(own))}. Work you submitted before then is still being reviewed.` };
 
   const index = Number(form.get('milestone_index'));
   const url = String(form.get('evidence_url') || '').trim();
@@ -174,11 +182,16 @@ export async function claimCertificate(_prev: ClaimState, form: FormData): Promi
     display_name: name,
     college,
   };
-  let { error: fbErr } = await admin.from('feedback').upsert({ ...base, helped_text: helpedText.slice(0, 600), most_useful: mostUseful, review_rating: reviewRating });
+  // One feedback per project (a next project gets its own). Falls back to one per student until add-next-project.sql is run.
+  const save = async (row: Record<string, unknown>) => {
+    const r = await admin.from('feedback').upsert(row, { onConflict: 'user_id,project_id' });
+    return r.error?.code === '42P10' ? admin.from('feedback').upsert(row) : r;
+  };
+  let { error: fbErr } = await save({ ...base, helped_text: helpedText.slice(0, 600), most_useful: mostUseful, review_rating: reviewRating });
   // If the new columns aren't added in Supabase yet, still save the core feedback so no certificate is blocked.
   if (fbErr && /column|schema cache/i.test(fbErr.message || '')) {
     console.error('feedback impact columns missing: run supabase/add-feedback-impact.sql', fbErr.message);
-    ({ error: fbErr } = await admin.from('feedback').upsert(base));
+    ({ error: fbErr } = await save(base));
   }
   if (fbErr) {
     console.error('feedback save failed', fbErr);

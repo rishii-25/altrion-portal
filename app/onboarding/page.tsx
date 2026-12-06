@@ -6,6 +6,7 @@ import { getProject, projectsForTrack, TRACKS, type TrackId } from '@/content/pr
 import { canSwitchProject } from '@/lib/progress';
 import { stretchFor } from '@/content/stretch';
 import { firstName, requireProfile } from '@/lib/session';
+import { completedProjectIds } from '@/lib/next-project';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export default async function Onboarding({ searchParams }: { searchParams: { pic
   const profile = await requireProfile(['student']);
   const changing = Boolean(profile.project_id);
   // Switching is allowed until the student submits anything.
-  if (changing && !(searchParams.change === '1' && (await canSwitchProject(profile.id)))) redirect('/dashboard');
+  if (changing && !(searchParams.change === '1' && (await canSwitchProject(profile.id, profile.project_id)))) redirect('/dashboard');
   const q = changing ? 'change=1&' : '';
 
   if (!profile.track) {
@@ -33,7 +34,10 @@ export default async function Onboarding({ searchParams }: { searchParams: { pic
 
   const track = TRACKS[profile.track as TrackId];
   const projects = projectsForTrack(profile.track);
-  const picked = searchParams.pick ? getProject(searchParams.pick) : null;
+  // A next project: projects they already finished are shown as done and can't be picked again.
+  const done = new Set(await completedProjectIds(profile.id));
+  const nextRound = (profile.round ?? 1) > 1;
+  const picked = searchParams.pick && !done.has(searchParams.pick) ? getProject(searchParams.pick) : null;
 
   // Step 2: confirm the choice.
   if (picked && picked.track === profile.track) {
@@ -85,9 +89,12 @@ export default async function Onboarding({ searchParams }: { searchParams: { pic
     <Shell profile={profile} active="/dashboard">
       <div className="page-head">
         <div>
-          <p className="muted">{changing ? 'Change project' : `Welcome, ${firstName(profile)}`}</p>
-          <h1>Choose your {track.name} project</h1>
-          <p className="muted" style={{ marginTop: 6 }}>{track.tagline} Pick the one that excites you most. You will build it over four weekly milestones.</p>
+          <p className="muted">{changing ? 'Change project' : nextRound ? `Project ${profile.round} · welcome back, ${firstName(profile)}` : `Welcome, ${firstName(profile)}`}</p>
+          <h1>{nextRound && !changing ? `Choose your next ${track.name} project` : `Choose your ${track.name} project`}</h1>
+          <p className="muted" style={{ marginTop: 6 }}>
+            {track.tagline} Pick the one that excites you most. You will build it over four weekly milestones
+            {nextRound ? ', starting the day you pick it.' : '.'}
+          </p>
           <p className="small" style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
             <span><span className="badge ok">Beginner</span> new to this track</span>
             <span><span className="badge blue">Intermediate</span> you know the basics</span>
@@ -97,7 +104,14 @@ export default async function Onboarding({ searchParams }: { searchParams: { pic
         {changing && <Link className="btn btn-line" href="/dashboard">Keep my current project</Link>}
       </div>
       <div className="projects">
-        {projects.map((p) => (
+        {projects.map((p) => done.has(p.id) ? (
+          <div key={p.id} className="pick" style={{ opacity: 0.55, cursor: 'default' }}>
+            <span className="badge ok">Completed ✓</span>
+            <h3>{p.title}</h3>
+            <span className="muted">{p.summary}</span>
+            <span className="small muted">You’ve already built this one. Pick a different project.</span>
+          </div>
+        ) : (
           <Link key={p.id} href={`/onboarding?${q}pick=${p.id}`} className="pick" aria-current={p.id === profile.project_id ? 'true' : undefined}>
             <span className={`badge ${LEVEL_BADGE(p.level)}`}>{p.level}{p.id === profile.project_id ? ' · current' : ''}</span>
             <h3>{p.title}</h3>
