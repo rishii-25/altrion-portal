@@ -1,10 +1,12 @@
 import AskTutor from './AskTutor';
+import OpenOnHash from './OpenOnHash';
 import type { HardwareKit } from '@/content/hardware';
 
 /** "Parts & wiring" card: which parts to add in the simulator and exactly which pin goes where. */
 export default function WiringKit({ kit, open }: { kit: HardwareKit; open: boolean }) {
   return (
-    <section id="parts-wiring" className="card hw-card">
+    <section id="parts-wiring" className="card hw-card" style={{ scrollMarginTop: 90 }}>
+      <OpenOnHash id="parts-wiring" />
       <details open={open}>
         <summary className="hw-summary">
           <span>

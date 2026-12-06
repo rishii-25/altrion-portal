@@ -100,7 +100,7 @@ export default function WeekFlow({
           <p className="small" style={{ marginTop: 8 }}>
             {kit && (
               <>
-                <a href="#parts-wiring">Parts list and pin-by-pin wiring for this project →</a>
+                <a href="/project#parts-wiring">Parts list and pin-by-pin wiring for this project →</a>
                 <br />
               </>
             )}
