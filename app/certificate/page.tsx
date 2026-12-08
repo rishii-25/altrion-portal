@@ -4,6 +4,7 @@ import CertActions from '@/components/CertActions';
 import CertificateView from '@/components/CertificateView';
 import { ClaimForm, ClaimProvider, LiveName } from '@/components/ClaimCertificate';
 import Shell from '@/components/Shell';
+import BadgesCard from '@/components/BadgesCard';
 import { getProject, TRACKS } from '@/content/projects';
 import {
   COHORT_NAME,
@@ -89,6 +90,7 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
           <p className="noprint small muted" style={{ textAlign: 'center', marginTop: 12 }}>
             “Download PDF” saves your certificate as a landscape PDF, ready to print or share. Name wrong? Email altrionhq@gmail.com with your certificate ID.
           </p>
+          <BadgesCard profile={profile} className="noprint" />
           {earlierList}
         </div>
       </Shell>
@@ -181,6 +183,7 @@ export default async function CertificatePage({ searchParams }: { searchParams: 
           <span className="cert-ghost-tag">Locked preview</span>
           <CertificateView cert={draft} qr={LOCK_TILE} draft nameNode="Your name here" />
         </div>
+        <BadgesCard profile={profile} />
         {earlierList}
       </div>
     </Shell>

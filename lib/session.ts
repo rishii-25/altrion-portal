@@ -19,6 +19,8 @@ export type Profile = {
   streak_count?: number;
   streak_best?: number;
   streak_day?: string | null;
+  /** Badges whose celebration the student has already seen (supabase/add-streak.sql). */
+  badges_seen?: string[] | null;
 };
 
 /** The signed-in user's profile, or null when nobody is signed in or the profile is missing. */

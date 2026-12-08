@@ -1,5 +1,19 @@
-/** Login streak in the top bar: a blue flame with the count; click it for this week and the best streak. */
-export default function StreakChip({ streak, best, today }: { streak: number; best: number; today: number /* 0 = Mon */ }) {
+import BadgeShelf from './BadgeShelf';
+
+/** Login streak in the top bar: a blue flame with the count; click it for this week, the best streak and the student's badges. */
+export default function StreakChip({
+  streak,
+  best,
+  today,
+  earned,
+  next,
+}: {
+  streak: number;
+  best: number;
+  today: number /* 0 = Mon */;
+  earned: string[];
+  next: { name: string; days: number } | null;
+}) {
   if (streak < 1) return null;
   const on = (i: number) => i <= today && i > today - streak;
   const goal = [3, 7, 14, 21, 28, 35].find((g) => g > streak) ?? streak + 7;
@@ -29,6 +43,18 @@ export default function StreakChip({ streak, best, today }: { streak: number; be
         <div className="sp-foot">
           <span>Next goal <b>{goal} days</b></span>
           <span>Best <b>{best} days</b></span>
+        </div>
+        <div className="sp-badges">
+          <div className="sp-bh">
+            <b>My badges</b>
+            <span>{earned.length} of 8 earned</span>
+          </div>
+          <BadgeShelf earned={earned} size={56} place="chip" />
+          {next && (
+            <p className="sp-next">
+              Next badge: <b>{next.name}</b> in {next.days} {next.days === 1 ? 'day' : 'days'}
+            </p>
+          )}
         </div>
       </div>
     </details>
