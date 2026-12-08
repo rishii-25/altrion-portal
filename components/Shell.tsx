@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { Profile } from '@/lib/session';
 import { Logo } from './Logo';
+import StreakChip from './StreakChip';
+import { istDay, istWeekday } from '@/lib/streak';
 
 const LINKS: Record<Profile['role'], { href: string; label: string }[]> = {
   student: [
@@ -54,6 +56,9 @@ export default function Shell({
             ))}
           </nav>
           <div className="who">
+            {profile.role === 'student' && profile.streak_day === istDay() && (
+              <StreakChip streak={profile.streak_count ?? 0} best={profile.streak_best ?? 0} today={istWeekday()} />
+            )}
             <span>{profile.full_name || profile.email}</span>
             <form action="/auth/signout" method="post">
               <button type="submit">Sign out</button>

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { createSupabaseAdmin, createSupabaseServer } from './supabase/server';
+import { bumpStreak } from './streak';
 
 export type Role = 'student' | 'mentor' | 'admin';
 
@@ -14,6 +15,10 @@ export type Profile = {
   /** 1 = first project; 2+ = a next project unlocked after finishing the previous one. */
   round?: number | null;
   last_active_at: string | null;
+  /** Login streak (supabase/add-streak.sql): days in a row, the best run, and the last India-time day counted. */
+  streak_count?: number;
+  streak_best?: number;
+  streak_day?: string | null;
 };
 
 /** The signed-in user's profile, or null when nobody is signed in or the profile is missing. */
@@ -39,6 +44,11 @@ export async function requireProfile(roles?: Role[]): Promise<Profile> {
   const profile = await getProfile();
   if (!profile) redirect('/');
   if (roles && !roles.includes(profile.role)) redirect(homeFor(profile));
+  try {
+    await bumpStreak(profile);
+  } catch {
+    // The streak is a nice-to-have; never block a page on it.
+  }
   return profile;
 }
 

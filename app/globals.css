@@ -796,3 +796,30 @@ body::after{background-image:linear-gradient(rgba(147,197,253,.04) 1px,transpare
 :root[data-theme=light] .cd-compact,:root[data-theme=light] .cert-lock-icon,:root[data-theme=light] .faq-item summary::after,:root[data-theme=light] .hw-card > details > summary::after,:root[data-theme=light] .oai-link,:root[data-theme=light] .hw-arrow{color:#1D4ED8}
 :root[data-theme=light] .hw-table code{color:#1E3A8A;background:#E8F0FF}
 :root[data-theme=light] a:hover{color:#1E3A8A}
+/* phone nav: keep each link its full width so the row scrolls instead of overlapping */
+.topbar nav a{flex:0 0 auto}
+
+/* Login streak chip in the top bar */
+.topbar{position:relative;z-index:40}
+.streak-chip{position:relative}
+.streak-chip summary{list-style:none;display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 10px;border-radius:999px;cursor:pointer;
+  background:linear-gradient(160deg,rgba(59,130,246,.22),rgba(30,58,138,.18));border:1px solid rgba(147,197,253,.32);box-shadow:0 0 18px -6px rgba(59,130,246,.8)}
+.streak-chip summary::-webkit-details-marker{display:none}
+.streak-chip summary b{font:800 15px var(--font-display),sans-serif;color:#fff}
+.streak-chip summary:hover{border-color:#93C5FD}
+.streak-pop{position:absolute;right:0;top:calc(100% + 10px);z-index:50;width:300px;padding:16px 18px;border-radius:16px;background:#0E1530;border:1px solid rgba(147,197,253,.22);box-shadow:0 24px 60px -20px rgba(0,0,0,.8)}
+.sp-title{font:800 20px var(--font-display),sans-serif;color:#fff}
+.streak-days{list-style:none;margin:12px 0 0;padding:0;display:flex;gap:8px}
+.streak-days li{display:grid;justify-items:center;gap:4px}
+.topbar .who .streak-pop .sd-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;border:1.5px solid var(--line2)}
+.topbar .who .streak-pop .streak-days li.on .sd-dot{background:linear-gradient(160deg,#60A5FA,#2563EB);border-color:transparent;box-shadow:0 0 12px -2px rgba(59,130,246,.85)}
+.topbar .who .streak-pop .streak-days li.today .sd-dot{outline:2px solid rgba(147,197,253,.55);outline-offset:2px}
+.topbar .who .streak-pop .streak-days li.later .sd-dot{border-style:dashed;opacity:.5}
+.topbar .who .streak-pop .sd-d{display:inline;font-size:12px;font-weight:600;color:var(--muted)}
+.sp-foot{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.topbar .who .streak-pop .sp-foot span{display:inline}
+.sp-foot b{color:#fff}
+:root[data-theme=light] .streak-chip summary{background:#EEF4FF;border-color:#C7D7FB;box-shadow:none}
+:root[data-theme=light] .streak-chip summary b,:root[data-theme=light] .sp-title,:root[data-theme=light] .sp-foot b{color:#0B1020}
+:root[data-theme=light] .streak-pop{background:#fff;border-color:#DFE6F3;box-shadow:0 24px 60px -24px rgba(30,58,138,.35)}
+@media (max-width:640px){.streak-pop{position:fixed;left:16px;right:16px;top:64px;width:auto}}
