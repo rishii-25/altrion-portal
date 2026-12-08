@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { removeGeminiKey } from '@/app/actions/keys';
 import KeyForm from '@/components/KeyForm';
 import Shell from '@/components/Shell';
+import ThemePicker from '@/components/ThemePicker';
 import { FREE_MESSAGES, freeUsedToday, getOwnKeyInfo } from '@/lib/own-key';
 import { requireProfile } from '@/lib/session';
 
@@ -24,6 +25,12 @@ export default async function SettingsPage() {
     <Shell profile={profile} active="/settings">
       <div className="stack" style={{ maxWidth: 820 }}>
         <h1 style={{ fontSize: 'clamp(26px,3vw,34px)' }}>Settings</h1>
+
+        <section className="card">
+          <h2 style={{ fontSize: 22 }}>Appearance</h2>
+          <p className="muted" style={{ margin: '6px 0 18px' }}>Choose how the portal looks on this device.</p>
+          <ThemePicker />
+        </section>
 
         <section id="tutor-key" className="card key-card">
           <h2 style={{ fontSize: 22 }}>AI tutor messages</h2>

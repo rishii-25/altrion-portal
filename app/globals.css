@@ -727,3 +727,72 @@ body::after{background-image:linear-gradient(rgba(147,197,253,.04) 1px,transpare
 .login-form{background:rgba(255,255,255,.02)}
 .login-box{padding:32px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(147,197,253,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 80px -40px rgba(37,99,235,.6)}
 .split .divider::before{background:rgba(147,197,253,.12)}
+
+/* LIGHT THEME (Settings > Appearance): white surfaces, navy ink, the same blues */
+:root[data-theme=light]{color-scheme:light;--bg:#F5F8FF;--surface:#FFFFFF;--surface2:#EEF3FF;--raise:#E6EDFC;--line:#DFE6F3;--line2:#C9D5EC;--text:#0B1020;--muted:#4A5068;--faint:#7A829C;--sky:#1D4ED8;--info:#1E3A8A;--info-bg:#E8F0FF;--ok:#15803D;--ok-bg:#DCFCE7;--warn:#B45309;--warn-bg:#FEF3C7;--bad:#B91C1C;--bad-bg:#FEE2E2}
+:root[data-theme=light] body{background:#F5F8FF;color:var(--text)}
+:root[data-theme=light] body::before{background:radial-gradient(900px 640px at 92% 0%,rgba(37,99,235,.10),transparent 70%),radial-gradient(760px 560px at 0% 100%,rgba(147,197,253,.22),transparent 70%)}
+:root[data-theme=light] body::after{background-image:radial-gradient(circle,rgba(37,99,235,.10) 1.1px,transparent 1.6px);background-size:28px 28px}
+:root[data-theme=light] h1,:root[data-theme=light] h2,:root[data-theme=light] h3,:root[data-theme=light] h4{color:#0B1020}
+:root[data-theme=light] h1,:root[data-theme=light] h2,:root[data-theme=light] h3,:root[data-theme=light] h4,:root[data-theme=light] .btn-line:hover:not(:disabled),:root[data-theme=light] .icon-btn:hover,:root[data-theme=light] .login-art,:root[data-theme=light] .login-art h1,:root[data-theme=light] /* app shell */
+.topbar,:root[data-theme=light] .topbar nav a:hover,:root[data-theme=light] .topbar nav a.on,:root[data-theme=light] .topbar .who button,:root[data-theme=light] .split-tabs button.on,:root[data-theme=light] .kv strong,:root[data-theme=light] .tutor-head,:root[data-theme=light] .msg.assistant .md-h,:root[data-theme=light] .msg.assistant strong,:root[data-theme=light] .chip:hover:not(:disabled),:root[data-theme=light] .learn-h,:root[data-theme=light] .wstep-h h3,:root[data-theme=light] .wtool,:root[data-theme=light] .mini-btn:hover,:root[data-theme=light] .deeper summary:hover,:root[data-theme=light] .tile-n,:root[data-theme=light] .c-now,:root[data-theme=light] .verify-ok-t,:root[data-theme=light] .cert-lock-title,:root[data-theme=light] .key-value,:root[data-theme=light] .tutor-gate-title,:root[data-theme=light] .claim-step-title,:root[data-theme=light] .rv-title,:root[data-theme=light] .rv-big,:root[data-theme=light] .rv-name,:root[data-theme=light] .dl-title,:root[data-theme=light] .dl-date,:root[data-theme=light] .cd-cell b,:root[data-theme=light] .dl-line li.next b,:root[data-theme=light] .pub-nav a:not(.btn):hover,:root[data-theme=light] .faq-item summary,:root[data-theme=light] .gs-title,:root[data-theme=light] .hw-title,:root[data-theme=light] .hw-h,:root[data-theme=light] .sup-title,:root[data-theme=light] .rv-tile b,:root[data-theme=light] .next-cta b{color:#0B1020}
+:root[data-theme=light] .ring-num{fill:#0B1020}
+:root[data-theme=light] .input,:root[data-theme=light] .select,:root[data-theme=light] .textarea,:root[data-theme=light] .login-art,:root[data-theme=light] /* app shell */
+.topbar,:root[data-theme=light] .split-tabs,:root[data-theme=light] .tutor-head,:root[data-theme=light] .msg code,:root[data-theme=light] .msg pre,:root[data-theme=light] .guide code,:root[data-theme=light] .learn code,:root[data-theme=light] .guide-code{background:#F3F6FD}
+:root[data-theme=light] a{color:#1D4ED8} :root[data-theme=light] a:hover{color:#1E3A8A}
+:root[data-theme=light] .btn-primary,:root[data-theme=light] .btn-primary:hover{color:#fff}
+:root[data-theme=light] .btn-line:hover:not(:disabled),:root[data-theme=light] .chip:hover:not(:disabled),:root[data-theme=light] .icon-btn:hover{color:#0B1020;border-color:#2563EB}
+:root[data-theme=light] .topbar{background:rgba(255,255,255,.82);color:#0B1020;border-image:linear-gradient(90deg,transparent,rgba(37,99,235,.25),transparent) 1}
+:root[data-theme=light] .topbar nav a{color:#4A5068}
+:root[data-theme=light] .topbar nav a:hover{color:#0B1020;background:#EEF3FF}
+:root[data-theme=light] .topbar nav a.on{color:#1E3A8A;background:#E3ECFF;box-shadow:inset 0 0 0 1px #C7D7FB}
+:root[data-theme=light] .topbar .who,:root[data-theme=light] .topbar .who button{color:#0B1020}
+:root[data-theme=light] .card,:root[data-theme=light] .tutor{background:#fff;border-color:#DFE6F3;box-shadow:0 1px 0 rgba(11,16,32,.02),0 18px 40px -28px rgba(30,58,138,.35);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-theme=light] .hero-card{background:radial-gradient(420px 220px at 12% 50%,rgba(37,99,235,.12),transparent 70%),linear-gradient(120deg,#EEF4FF,#fff 60%)}
+:root[data-theme=light] .ring-track{stroke:#DCE5F6} :root[data-theme=light] .ring-bar{stroke:#2563EB;filter:none} :root[data-theme=light] .ring-num{fill:#0B1020}
+:root[data-theme=light] .steps li.now,:root[data-theme=light] .steps li.done{box-shadow:none}
+:root[data-theme=light] .tutor-head{background:linear-gradient(180deg,#EEF4FF,#fff);color:#0B1020}
+:root[data-theme=light] .msg.assistant{background:#F3F6FD;border-color:#DFE6F3;color:#0B1020}
+:root[data-theme=light] .msg code,:root[data-theme=light] .msg pre,:root[data-theme=light] .guide code,:root[data-theme=light] .learn code,:root[data-theme=light] .guide-code{background:#EEF3FF;border-color:#DFE6F3;color:#0B1020}
+:root[data-theme=light] .input,:root[data-theme=light] .select,:root[data-theme=light] .textarea{background:#fff;border-color:#C9D5EC;color:#0B1020}
+:root[data-theme=light] .badge.blue{color:#1D4ED8}
+:root[data-theme=light] .login-art{background:radial-gradient(640px 460px at 62% 66%,rgba(37,99,235,.14),transparent 70%),linear-gradient(160deg,#EEF4FF,#F8FAFF);color:#0B1020;border-right-color:#DFE6F3}
+:root[data-theme=light] .login-art h1{color:#0B1020} :root[data-theme=light] .login-art p{color:#4A5068}
+:root[data-theme=light] .login-art .pinout text{fill:#0B1020}
+:root[data-theme=light] .login-art::before{background-image:radial-gradient(circle,rgba(37,99,235,.18) 1.2px,transparent 1.7px);background-size:28px 28px;background-position:0 0}
+:root[data-theme=light] .login-form{background:#fff}
+:root[data-theme=light] .login-box{background:#fff;border-color:#DFE6F3;box-shadow:0 30px 70px -40px rgba(30,58,138,.45)}
+/* Appearance picker */
+.theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.theme-opt{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 12px 14px;border-radius:14px;border:1px solid var(--line2);background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.theme-opt:hover{border-color:var(--sky)}
+.theme-opt.on{border-color:#3B82F6;box-shadow:0 0 0 3px rgba(59,130,246,.25)}
+.theme-name{font:700 16px var(--font-display),sans-serif;margin-top:4px}
+.theme-swatch{position:relative;display:block;height:86px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.theme-swatch i{position:absolute;display:block;border-radius:6px}
+.theme-swatch i:nth-child(1){left:8px;right:8px;top:8px;height:12px}
+.theme-swatch i:nth-child(2){left:8px;top:28px;width:55%;bottom:8px}
+.theme-swatch i:nth-child(3){right:8px;top:28px;width:30%;bottom:8px}
+.sw-night{background:radial-gradient(120px 80px at 90% 0%,rgba(37,99,235,.5),transparent 70%),#0B1020}
+.sw-night i{background:rgba(255,255,255,.08);border:1px solid rgba(147,197,253,.2)}
+.sw-night i:nth-child(3){background:#2563EB}
+.sw-light{background:#F5F8FF}
+.sw-light i{background:#fff;border:1px solid #DFE6F3}
+.sw-light i:nth-child(3){background:#2563EB;border:0}
+.sw-system{background:linear-gradient(135deg,#F5F8FF 50%,#0B1020 50%)}
+.sw-system i{background:rgba(127,140,170,.25)}
+.sw-system i:nth-child(3){background:#2563EB}
+@media (max-width:560px){.theme-grid{grid-template-columns:1fr}}
+:root[data-theme=light] .wordmark{color:#0B1020!important}
+:root[data-theme=light] .logo svg polygon:nth-child(1){fill:#3B82F6}
+:root[data-theme=light] .logo svg polygon:nth-child(2){fill:#1E3A8A}
+:root[data-theme=light] .logo svg polygon:nth-child(3),:root[data-theme=light] .pinout polygon:nth-child(3),:root[data-theme=light] .tutor-head svg polygon:nth-child(3){fill:#0B1020}
+:root[data-theme=light] .cd-cell{background:#EEF4FF;border-color:#C7D7FB;color:#4A5068}
+:root[data-theme=light] .cd-cell b{color:#0B1020}
+:root[data-theme=light] .btn-google{border-color:#C9D5EC;box-shadow:0 2px 6px rgba(30,58,138,.08)}
+:root[data-theme=light] .btn-google:hover{background:#F3F6FD}
+:root[data-theme=light] .login-why summary{color:#1D4ED8}
+:root[data-theme=light] .theme-opt.on{border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+:root[data-theme=light] .cd-compact,:root[data-theme=light] .cert-lock-icon,:root[data-theme=light] .faq-item summary::after,:root[data-theme=light] .hw-card > details > summary::after,:root[data-theme=light] .oai-link,:root[data-theme=light] .hw-arrow{color:#1D4ED8}
+:root[data-theme=light] .hw-table code{color:#1E3A8A;background:#E8F0FF}
+:root[data-theme=light] a:hover{color:#1E3A8A}
