@@ -1,10 +1,7 @@
 import Link from 'next/link';
 import type { Profile } from '@/lib/session';
 import { Logo } from './Logo';
-import StreakChip from './StreakChip';
-import { istDay, istWeekday } from '@/lib/streak';
-import { earnedBadges, nextStreakBadge } from '@/lib/badges';
-import BadgeCelebration from './BadgeCelebration';
+import IntroSplash from './IntroSplash';
 
 const LINKS: Record<Profile['role'], { href: string; label: string }[]> = {
   student: [
@@ -32,7 +29,7 @@ const LINKS: Record<Profile['role'], { href: string; label: string }[]> = {
   ],
 };
 
-export default async function Shell({
+export default function Shell({
   profile,
   active,
   split = false,
@@ -43,13 +40,9 @@ export default async function Shell({
   split?: boolean;
   children: React.ReactNode;
 }) {
-  const student = profile.role === 'student';
-  const earned = student ? await earnedBadges(profile).catch(() => [] as string[]) : [];
-  const seen = profile.badges_seen;
-  const fresh = student && Array.isArray(seen) ? earned.filter((id) => !seen.includes(id)) : [];
-  const first = (profile.full_name || '').split(' ')[0];
   return (
     <div className={split ? 'app app-split' : 'app'}>
+      <IntroSplash name={(profile.full_name || '').split(' ')[0]} />
       <header className="topbar">
         <div className="topbar-in">
           <Link href="/" aria-label="Altrion portal home" style={{ textDecoration: 'none' }}>
@@ -63,15 +56,6 @@ export default async function Shell({
             ))}
           </nav>
           <div className="who">
-            {profile.role === 'student' && profile.streak_day === istDay() && (
-              <StreakChip
-                streak={profile.streak_count ?? 0}
-                best={profile.streak_best ?? 0}
-                today={istWeekday()}
-                earned={earned}
-                next={nextStreakBadge(profile.streak_count ?? 0, profile.streak_best ?? 0)}
-              />
-            )}
             <span>{profile.full_name || profile.email}</span>
             <form action="/auth/signout" method="post">
               <button type="submit">Sign out</button>
@@ -80,7 +64,6 @@ export default async function Shell({
         </div>
       </header>
       <main className={split ? 'page-split' : 'page'}>{children}</main>
-      {fresh.length > 0 && <BadgeCelebration fresh={fresh} name={first} />}
     </div>
   );
 }
