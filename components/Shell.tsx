@@ -8,6 +8,7 @@ const LINKS: Record<Profile['role'], { href: string; label: string }[]> = {
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/project', label: 'My project' },
     { href: '/certificate', label: 'Certificate' },
+    { href: '/leaderboard', label: 'Leaderboard' },
     { href: '/interview', label: 'Interview prep' },
     { href: '/guide', label: 'Guide' },
     { href: '/help', label: 'FAQ' },
@@ -25,6 +26,7 @@ const LINKS: Record<Profile['role'], { href: string; label: string }[]> = {
     { href: '/feedback', label: 'Feedback' },
     { href: '/admin', label: 'Admin' },
     { href: '/admin/next-projects', label: 'Next projects' },
+    { href: '/leaderboard', label: 'Leaderboard' },
     { href: '/guide', label: 'Guide' },
   ],
 };
