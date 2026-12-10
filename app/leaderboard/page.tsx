@@ -61,7 +61,14 @@ async function loadBoard(): Promise<Entry[]> {
       };
     })
     .filter((e) => e.completed > 0 || e.currentWeeks > 0)
-    .sort((a, b) => b.completed - a.completed || b.currentWeeks - a.currentWeeks || a.name.localeCompare(b.name));
+    // More projects completed first; then students already building their next project; then progress on it.
+    .sort(
+      (a, b) =>
+        b.completed - a.completed ||
+        Number(!!b.currentTitle) - Number(!!a.currentTitle) ||
+        b.currentWeeks - a.currentWeeks ||
+        a.name.localeCompare(b.name)
+    );
 }
 
 const MEDAL = ['🥇', '🥈', '🥉'];
@@ -167,7 +174,7 @@ export default async function LeaderboardPage() {
         {mine && myIndex >= top.length && (
           <p className="muted small">You’re #{myIndex + 1}. Keep going to break into the top {top.length}!</p>
         )}
-        <p className="muted small">Students appear once a week of their project is approved. Ties are broken by progress on the current project.</p>
+        <p className="muted small">Students appear once a week of their project is approved. Ties go to students already building their next project, then to progress on it.</p>
       </div>
     </Shell>
   );
