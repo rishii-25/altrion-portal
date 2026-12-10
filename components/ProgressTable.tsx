@@ -23,8 +23,22 @@ export function Tile({ n, label, tone, href }: { n: number; label: string; tone?
 export function Row({ s }: { s: StudentRow }) {
   return (
     <tr>
-      <td><strong>{s.profile.full_name || '—'}</strong><br /><span className="muted small">{s.profile.email}</span></td>
-      <td>{s.trackName}<br /><span className="muted small">{s.projectTitle ?? 'Not chosen'}</span></td>
+      <td>
+        <strong>{s.profile.full_name || '—'}</strong>
+        {s.round > 1 && <span className="badge blue" style={{ marginLeft: 8, fontSize: 11, padding: '2px 8px', verticalAlign: 2 }}>Project {s.round}</span>}
+        <br />
+        <span className="muted small">{s.profile.email}</span>
+      </td>
+      <td>
+        {s.trackName}
+        <br />
+        <span className="muted small">{s.projectTitle ?? (s.done.length ? 'Next project not picked yet' : 'Not chosen')}</span>
+        {s.done.map((d) => (
+          <span key={d.id} className="small" style={{ display: 'block', marginTop: 4, color: 'var(--ok)' }}>
+            ✓ {d.title}{d.score != null ? ` · ${d.score}/100` : ''}
+          </span>
+        ))}
+      </td>
       {s.states.map((st, i) => (
         <td key={i}>
           <span className={`wcell ${CELL[st].cls}`} title={`${CELL[st].label}${st === 'approved' && s.aiFlags[i] ? ' by AI reviewer' : ''}`}>

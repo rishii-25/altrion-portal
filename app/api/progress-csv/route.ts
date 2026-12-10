@@ -15,7 +15,7 @@ export async function GET() {
   const me = await getProfile();
   if (!me || (me.role !== 'admin' && me.role !== 'mentor')) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   const { students } = await loadCohort();
-  const head = ['Name', 'Email', 'Track', 'Project', 'Week 1', 'Week 2', 'Week 3', 'Week 4', 'Weeks approved', 'Status', 'Last AI score', 'Latest GitHub link', 'Tutor messages', 'Last active (days ago)'];
+  const head = ['Name', 'Email', 'Track', 'Project no.', 'Project', 'Week 1', 'Week 2', 'Week 3', 'Week 4', 'Weeks approved', 'Status', 'Last AI score', 'Latest GitHub link', 'Tutor messages', 'Last active (days ago)', 'Earlier projects completed'];
   const lines = [head.map(cell).join(',')];
   for (const s of students) {
     lines.push(
@@ -23,7 +23,8 @@ export async function GET() {
         s.profile.full_name,
         s.profile.email,
         s.trackName,
-        s.projectTitle ?? 'Not chosen',
+        s.round,
+        s.projectTitle ?? (s.done.length ? 'Next project not picked yet' : 'Not chosen'),
         ...s.states.map((st, i) => STATE_LABEL[st] + (st === 'approved' && s.aiFlags[i] ? ' (AI)' : '')),
         s.approved,
         STANDING_LABEL[s.standing],
@@ -31,6 +32,7 @@ export async function GET() {
         s.latest?.evidence_url ?? '',
         s.tutorMessages,
         s.lastActiveDays ?? '',
+        s.done.map((d) => `${d.title}${d.score != null ? ` (${d.score}/100)` : ''}`).join('; '),
       ]
         .map(cell)
         .join(',')

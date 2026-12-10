@@ -10,25 +10,31 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Progress · Altrion' };
 
 
-const FILTERS: (Standing | 'all')[] = ['all', 'behind', 'inactive', 'waiting', 'changes', 'on_track', 'completed', 'not_started'];
+type Filter = Standing | 'all' | 'next';
+const FILTERS: Filter[] = ['all', 'behind', 'inactive', 'waiting', 'changes', 'on_track', 'completed', 'next', 'next_pending', 'not_started'];
+const FILTER_LABEL = (f: Filter) => (f === 'all' ? 'All' : f === 'next' ? 'On a next project' : f === 'completed' ? 'Completed a project' : STANDING_LABEL[f]);
 
 export default async function ProgressPage({ searchParams }: { searchParams: { q?: string; track?: string; status?: string } }) {
   const me = await requireProfile(['mentor', 'admin']);
   const { students, week } = await loadCohort();
 
   const count = (s: Standing) => students.filter((x) => x.standing === s).length;
+  // "Completed" includes students who finished a project and have since moved on to their next one.
+  const completedAny = (x: (typeof students)[number]) => x.standing === 'completed' || x.done.length > 0;
+  const onNext = (x: (typeof students)[number]) => x.round > 1;
   const started = students.filter((x) => x.projectTitle).length;
   const funnel = [0, 1, 2, 3].map((i) => students.filter((x) => x.states[i] === 'approved').length);
   const maxF = Math.max(1, started);
 
   const q = (searchParams.q || '').trim().toLowerCase();
   const track = searchParams.track || '';
-  const status = (searchParams.status || 'all') as Standing | 'all';
+  const status = (searchParams.status || 'all') as Filter;
   const list = students.filter(
     (s) =>
       (!q || `${s.profile.full_name ?? ''} ${s.profile.email}`.toLowerCase().includes(q)) &&
       (!track || s.profile.track === track) &&
-      (status === 'all' || s.standing === status)
+      (status === 'all' ||
+        (status === 'completed' ? completedAny(s) : status === 'next' ? onNext(s) : s.standing === status))
   );
 
   const weekText =
@@ -52,7 +58,8 @@ export default async function ProgressPage({ searchParams }: { searchParams: { q
           <Tile n={count('behind')} label="Behind schedule" tone="bad" href="?status=behind" />
           <Tile n={count('inactive')} label="Inactive 3+ days" tone="bad" href="?status=inactive" />
           <Tile n={count('waiting')} label="Waiting for a human" tone="blue" href="/mentor" />
-          <Tile n={count('completed')} label="Completed" tone="ok" href="?status=completed" />
+          <Tile n={students.filter(completedAny).length} label="Completed a project" tone="ok" href="?status=completed" />
+          <Tile n={students.filter(onNext).length} label="On a next project" tone="blue" href="?status=next" />
         </section>
 
         <section className="card">
@@ -88,7 +95,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: { q
               Status
               <select className="select" id="status" name="status" defaultValue={status}>
                 {FILTERS.map((f) => (
-                  <option key={f} value={f}>{f === 'all' ? 'All' : STANDING_LABEL[f]}</option>
+                  <option key={f} value={f}>{FILTER_LABEL(f)}</option>
                 ))}
               </select>
             </label>
