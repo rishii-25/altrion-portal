@@ -129,13 +129,14 @@ export default async function LeaderboardPage() {
                 <tr>
                   <th style={{ width: 64 }}>Rank</th>
                   <th>Student</th>
-                  <th>Projects completed</th>
+                  <th>Projects taken</th>
+                  <th>Completed</th>
                   <th>Working on now</th>
                 </tr>
               </thead>
               <tbody>
                 {top.length === 0 && (
-                  <tr><td colSpan={4} className="muted">No approved projects yet. Be the first on the board!</td></tr>
+                  <tr><td colSpan={5} className="muted">No approved projects yet. Be the first on the board!</td></tr>
                 )}
                 {top.map((e, i) => {
                   const isMe = e.id === me.id;
@@ -149,8 +150,12 @@ export default async function LeaderboardPage() {
                         <span className="muted small">{e.track}</span>
                       </td>
                       <td>
-                        <strong style={{ fontSize: 20 }}>{e.completed}</strong>
-                        <span className="muted small"> {e.completed === 1 ? 'project' : 'projects'}</span>
+                        <strong style={{ fontSize: 20 }}>{e.completed + (e.currentTitle ? 1 : 0)}</strong>
+                        <span className="muted small"> {e.completed + (e.currentTitle ? 1 : 0) === 1 ? 'project' : 'projects'}</span>
+                      </td>
+                      <td>
+                        <strong style={{ fontSize: 20, color: e.completed ? 'var(--ok)' : undefined }}>{e.completed}</strong>
+                        <span className="muted small"> done</span>
                       </td>
                       <td>
                         {e.currentTitle ? (
