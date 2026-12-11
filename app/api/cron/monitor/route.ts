@@ -10,11 +10,30 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const INACTIVE_DAYS = 3;
+/** Daily "pick up your work" email: after this many days without opening the portal, at most once a day. */
+const IDLE_EMAIL_DAYS = () => Number(process.env.IDLE_EMAIL_DAYS || 2);
+/** Stops after this many of those emails per project, so a student who has dropped out isn't emailed forever. */
+const IDLE_EMAIL_MAX = () => Number(process.env.IDLE_EMAIL_MAX || 7);
+
+/** India-time date, YYYY-MM-DD. */
+const istDay = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+
+/** A different tip each day, so the daily email doesn't read the same twice. */
+const IDLE_TIPS = [
+  'Open your Project page and do just Step 1. Twenty minutes is enough to get moving again.',
+  'Ask the tutor: “I’ve been away a few days. What is one small thing I can finish today?”',
+  'Stuck somewhere? Paste your error or your code into the tutor and it will show you what’s wrong.',
+  'Short on time this week? Ask the tutor “Make me a 3-day plan for this week” and follow it.',
+  'Every finished project gets its own verified certificate. One small task today keeps you on track.',
+  'Check the Leaderboard to see how others are doing, then pick up where you left off.',
+  'Upload whatever you have to GitHub, even if it’s unfinished. Progress you can see keeps you going.',
+];
 
 /**
  * Daily job (Vercel Cron, 09:00 India time; see vercel.json):
  * 1. Inactive students get a dashboard nudge and a flag.
  * 2. Deadline reminders by email, only to students who need them (each sent once).
+ *    Then a daily "pick up your work" email to students who haven't opened the portal for 2+ days.
  * 3. AI reviews any submissions that were not reviewed yet.
  * 4. One summary email to the reviewers (NOTIFY_EMAILS).
  */
@@ -91,6 +110,56 @@ export async function GET(request: NextRequest) {
     reminded++;
   }
 
+  // ---- 2b. Daily "pick up your work" email for students who haven't opened the portal for IDLE_EMAIL_DAYS+ days.
+  // At most one email per student per day (deadline reminders count), and at most IDLE_EMAIL_MAX per project.
+  const today = istDay();
+  const { data: sentToday } = await admin.from('reminders').select('user_id').gte('created_at', `${today}T00:00:00+05:30`);
+  const mailedToday = new Set((sentToday ?? []).map((r) => r.user_id));
+  const idleCount = new Map<string, number>();
+  for (const r of sentRows ?? []) {
+    const k = String(r.kind);
+    if (k.startsWith('idle')) {
+      const key = `${r.user_id}:${k.split(':')[0]}`;
+      idleCount.set(key, (idleCount.get(key) ?? 0) + 1);
+    }
+  }
+  const idle = students
+    .filter((s) => {
+      if (!s.projectTitle || s.approved >= 4 || s.states.includes('submitted')) return false;
+      if (s.lastActiveDays === null || s.lastActiveDays < IDLE_EMAIL_DAYS()) return false;
+      const round = s.profile.round ?? 1;
+      const wk = round > 1 ? cohortWeek(Date.now(), startFor(s.profile)) : cohortWeekNow;
+      return wk >= 0 && !mailedToday.has(s.profile.id);
+    })
+    // Students who only just went quiet are the easiest to bring back, so they go first.
+    .sort((a, b) => (a.lastActiveDays ?? 0) - (b.lastActiveDays ?? 0));
+
+  let idleMailed = 0;
+  for (const s of idle) {
+    if (Date.now() - t0 > 45000) break;
+    const round = s.profile.round ?? 1;
+    const kindBase = `idle-r${round}-${s.profile.project_id}`;
+    const n = idleCount.get(`${s.profile.id}:${kindBase}`) ?? 0;
+    if (n >= IDLE_EMAIL_MAX()) continue;
+    const { error } = await admin.from('reminders').insert({ user_id: s.profile.id, week: s.current, kind: `${kindBase}:${today}` });
+    if (error) continue; // already emailed today
+    const name = (s.profile.full_name || '').split(' ').find((w) => w.replace(/\./g, '').length > 1) || 'there';
+    const title = getProject(s.profile.project_id)!.milestones[s.current].title;
+    const days = s.lastActiveDays ?? IDLE_EMAIL_DAYS();
+    const fixing = s.states[s.current] === 'changes_requested';
+    await notifyReminder({
+      to: s.profile.email,
+      studentName: name,
+      subject: `Altrion: pick up Week ${s.current + 1}, one small step today`,
+      title: `Let’s pick up Week ${s.current + 1}`,
+      lines: [
+        `It’s been ${days} days since you last opened the portal. You’re on Week ${s.current + 1}: <b>${esc(title)}</b>${fixing ? ', with feedback waiting for you to fix' : ''}.`,
+        IDLE_TIPS[(new Date().getUTCDate() + n) % IDLE_TIPS.length],
+      ],
+    });
+    idleMailed++;
+  }
+
   // ---- 3. Catch up on AI reviews that didn't run or need a retry
   // Only start one if there's time to finish it (a review can take ~50s); pages and student visits clear the rest.
   const reviewed = await runReviewBacklog(Math.max(0, 8000 - (Date.now() - t0)), 1);
@@ -129,6 +198,7 @@ export async function GET(request: NextRequest) {
           ['Sent back with AI feedback (24 h)', aiChanges],
           ['Waiting for a human now', queue.length],
           ['Reminders sent today', reminded],
+          ['“Pick up your work” emails today', idleMailed],
         ]
           .map(([k, v]) => `<tr><td style="padding:3px 16px 3px 0;color:#4A5068">${k}</td><td style="padding:3px 0;font-weight:700">${v}</td></tr>`)
           .join('')}
@@ -137,5 +207,5 @@ export async function GET(request: NextRequest) {
     await sendDigest(`Altrion daily summary: ${queue.length} to review, ${count('behind')} behind`, html);
   }
 
-  return NextResponse.json({ students: students.length, flagged, reminded, reviewed, ms: Date.now() - t0 });
+  return NextResponse.json({ students: students.length, flagged, reminded, idleMailed, reviewed, ms: Date.now() - t0 });
 }
