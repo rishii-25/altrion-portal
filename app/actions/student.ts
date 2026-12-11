@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getProject } from '@/content/projects';
 import { cleanCertName, issueCertificate } from '@/lib/certificates';
-import { checkGitHubLink } from '@/lib/github';
+import { checkGitHubLink, wrongLinkReason } from '@/lib/github';
 import { notifySubmission } from '@/lib/mail';
 import { canSwitchProject, loadProgress } from '@/lib/progress';
 import { finalDeadline, fmtDate, startFor, submissionsClosed } from '@/lib/schedule';
@@ -70,6 +70,10 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
     return { error: 'Paste the link to your GitHub repository (or a file or commit in it), like https://github.com/your-name/your-project' };
   }
   if (note.length < 20) return { error: 'Add a short note (at least 20 characters) on what you did and what you learned.' };
+
+  // Catch links frozen at an old commit or pointing at another week's folder.
+  const wrong = wrongLinkReason(url, index + 1);
+  if (wrong) return { error: wrong };
 
   // Catch private repos, typos and missing folders now, instead of after a review.
   const link = await checkGitHubLink(url);

@@ -160,6 +160,27 @@ async function fetchChecks(base: string, ref: string): Promise<Check[]> {
  * Quick check at submit time: is the repository public and does the linked folder have files?
  * Returns ok:false only when GitHub clearly says no; network trouble or rate limits never block a submission.
  */
+/**
+ * Catches the two link mistakes that make a review look wrong: a link frozen at an old commit
+ * (…/tree/9e1a88e…/week1, so newer work is invisible) and a folder for a different week
+ * (a "week1" link submitted for Week 2). `week` is 1-based. Returns a message to show, or null.
+ */
+export function wrongLinkReason(url: string, week: number): string | null {
+  const p = parseGitHubUrl(url);
+  if (!p || p.kind === 'repo' || p.kind === 'commit') return null;
+  const fix = `Open your Week ${week} folder on GitHub (on the main branch) and copy the link from the address bar. It should look like github.com/${p.owner}/${p.repo}/tree/main/week${week}`;
+  if (p.ref && /^[0-9a-f]{7,40}$/i.test(p.ref)) {
+    return `This link points to an old saved version of your repository (commit ${p.ref.slice(0, 7)}), so anything you uploaded after it won’t be reviewed. ${fix}`;
+  }
+  for (const seg of p.path.split('/')) {
+    const m = seg.match(/^(?:week|wk|milestone)[\s_-]?0*(\d{1,2})$/i);
+    if (m && Number(m[1]) !== week) {
+      return `This link points to your “${seg}” folder, but you’re submitting Week ${week}. ${fix}`;
+    }
+  }
+  return null;
+}
+
 export async function checkGitHubLink(url: string): Promise<{ ok: true } | { ok: false; message: string } | { ok: 'unknown' }> {
   const p = parseGitHubUrl(url);
   if (!p) return { ok: false, message: 'That isn’t a GitHub repository link. It should look like https://github.com/your-name/your-repo/tree/main/week1' };
