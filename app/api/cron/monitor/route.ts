@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getProject } from '@/content/projects';
 import { loadCohort, STANDING_LABEL } from '@/lib/cohort';
-import { escapeHtml as esc, notifyReminder, sendDigest } from '@/lib/mail';
+import { escapeHtml as esc, notifyNextOffer, notifyReminder, sendDigest } from '@/lib/mail';
 import { runReviewBacklog } from '@/lib/review';
-import { cohortStart, cohortWeek, daysUntilDue, dueDate, fmtDate, startFor } from '@/lib/schedule';
+import { cohortStart, cohortWeek, daysUntilDue, dueDate, finalDeadline, fmtDate, startFor } from '@/lib/schedule';
+import { NEXT_PRICE } from '@/lib/next-project';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,7 @@ const IDLE_TIPS = [
  * Daily job (Vercel Cron, 09:00 India time; see vercel.json):
  * 1. Inactive students get a dashboard nudge and a flag.
  * 2. Deadline reminders by email, only to students who need them (each sent once).
- *    Then a daily "pick up your work" email to students who haven't opened the portal for 2+ days.
+ *    Then a daily "pick up your work" email to students who haven't opened the portal for 2+ days (also before the start).
  * 3. AI reviews any submissions that were not reviewed yet.
  * 4. One summary email to the reviewers (NOTIFY_EMAILS).
  */
@@ -127,9 +128,8 @@ export async function GET(request: NextRequest) {
     .filter((s) => {
       if (!s.projectTitle || s.approved >= 4 || s.states.includes('submitted')) return false;
       if (s.lastActiveDays === null || s.lastActiveDays < IDLE_EMAIL_DAYS()) return false;
-      const round = s.profile.round ?? 1;
-      const wk = round > 1 ? cohortWeek(Date.now(), startFor(s.profile)) : cohortWeekNow;
-      return wk >= 0 && !mailedToday.has(s.profile.id);
+      // Runs before the official start too: anyone who picked a project and went quiet gets nudged.
+      return !mailedToday.has(s.profile.id);
     })
     // Students who only just went quiet are the easiest to bring back, so they go first.
     .sort((a, b) => (a.lastActiveDays ?? 0) - (b.lastActiveDays ?? 0));
@@ -158,6 +158,31 @@ export async function GET(request: NextRequest) {
       ],
     });
     idleMailed++;
+  }
+
+  // ---- 2c. One "what's next?" email to students who finished their project and haven't started another.
+  // Sent once per finished project, a day after the final week was approved, and only while there's still time before the deadline.
+  const { data: unlockRows } = await admin.from('project_unlocks').select('user_id').eq('status', 'pending');
+  const paying = new Set((unlockRows ?? []).map((u) => u.user_id));
+  let offered = 0;
+  for (const s of students) {
+    if (Date.now() - t0 > 50000) break;
+    if (!s.projectTitle || s.approved < 4 || paying.has(s.profile.id)) continue;
+    const last = rows.find((r) => r.user_id === s.profile.id && r.project_id === s.profile.project_id && r.milestone_index === 3);
+    const doneAt = last?.reviewed_at ? new Date(last.reviewed_at).getTime() : 0;
+    if (!doneAt || Date.now() - doneAt < 20 * 3600000) continue; // give them a day to enjoy the certificate first
+    const deadline = finalDeadline(startFor(s.profile));
+    if (Date.now() > deadline.getTime()) continue;
+    const { error } = await admin.from('reminders').insert({ user_id: s.profile.id, week: 3, kind: `next-offer:${s.profile.project_id}` });
+    if (error) continue; // already sent for this project
+    await notifyNextOffer({
+      to: s.profile.email,
+      studentName: (s.profile.full_name || '').split(' ').find((w) => w.replace(/\./g, '').length > 1) || 'there',
+      projectTitle: s.projectTitle,
+      deadline: fmtDate(deadline),
+      price: NEXT_PRICE(),
+    });
+    offered++;
   }
 
   // ---- 3. Catch up on AI reviews that didn't run or need a retry
@@ -199,6 +224,7 @@ export async function GET(request: NextRequest) {
           ['Waiting for a human now', queue.length],
           ['Reminders sent today', reminded],
           ['“Pick up your work” emails today', idleMailed],
+          ['“What’s next?” emails today', offered],
         ]
           .map(([k, v]) => `<tr><td style="padding:3px 16px 3px 0;color:#4A5068">${k}</td><td style="padding:3px 0;font-weight:700">${v}</td></tr>`)
           .join('')}
@@ -207,5 +233,5 @@ export async function GET(request: NextRequest) {
     await sendDigest(`Altrion daily summary: ${queue.length} to review, ${count('behind')} behind`, html);
   }
 
-  return NextResponse.json({ students: students.length, flagged, reminded, idleMailed, reviewed, ms: Date.now() - t0 });
+  return NextResponse.json({ students: students.length, flagged, reminded, idleMailed, offered, reviewed, ms: Date.now() - t0 });
 }

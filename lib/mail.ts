@@ -192,3 +192,21 @@ export async function notifyNextProjectRejected(opts: { to: string; studentName:
     )
   );
 }
+
+/** Short note to a student who finished a project but hasn't started another: invite them to do one more before the deadline. */
+export async function notifyNextOffer(opts: { to: string; studentName: string; projectTitle: string; deadline: string; price: number }) {
+  await send(
+    opts.to,
+    `You finished ${opts.projectTitle} 🎉 What’s next?`,
+    layout(
+      'What’s next?',
+      `<p style="margin:0 0 8px">Hi ${esc(opts.studentName)},</p>
+       <p style="margin:0 0 8px">Congratulations on completing <b>${esc(opts.projectTitle)}</b>! That’s a real project on your resume now.</p>
+       <p style="margin:0 0 8px">The cohort runs until <b>${esc(opts.deadline)}</b>, so you still have time to finish another one and earn a second verified certificate. If you felt Altrion was really worth it, you can unlock your next project for just ₹${opts.price} from the portal → Certificate → “Build your next project”.</p>
+       <p style="margin:0 0 8px">Want to build something that isn’t in our list? Just reply with your idea, and I’ll work on adding it as a project.</p>
+       <p style="margin:0">Rishik</p>`,
+      { label: 'Build my next project', href: `${SITE}/certificate` }
+    ),
+    'low'
+  );
+}
