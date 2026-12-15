@@ -50,7 +50,7 @@ export default async function ProjectPage() {
       <SplitView tutor={<TutorChat name={firstName(profile)} milestoneTitle={project.milestones[idx].title} initial={history} needsKey={needsKey} altPrompt={otherAiPrompt(project, Math.min(progress.current, 3))} />}>
         <div className="stack">
           <AutoReview waiting={Boolean(pendingAi)} submittedAt={pendingAi?.submitted_at ?? null} />
-          <DeadlineStrip start={startFor(profile)} />
+          <DeadlineStrip start={startFor(profile)} approved={progress.approved} />
           <section className="card">
             <p className="muted small">{TRACKS[project.track].name} track · {project.level}</p>
             <h1 style={{ fontSize: 'clamp(24px,3vw,32px)', margin: '4px 0 10px' }}>{project.title}</h1>

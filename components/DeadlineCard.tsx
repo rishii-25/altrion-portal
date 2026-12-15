@@ -17,7 +17,18 @@ export default function DeadlineCard({ approved, complete, start = cohortStart()
 
   let main: { title: string; to: Date; note: string };
   if (week < 0) main = { title: 'Cohort starts in', to: start, note: `Week 1 opens on ${fmtDate(start)}. Pick your project and connect the AI tutor before then.` };
-  else if (week <= 3) main = { title: `Week ${week + 1} is due in`, to: dueEnd(week, start), note: `${own ? 'Your pace' : 'Cohort pace'}: Week ${week + 1} by ${fmtDate(dueEnd(week, start))}, 11:59 pm. You have ${approved} of 4 weeks approved.` };
+  else if (week <= 3) {
+    // Students ahead of the calendar count down to their next unapproved week, not one they've already finished.
+    const next = Math.min(Math.max(week, approved), 3);
+    const ahead = next > week;
+    main = {
+      title: `Week ${next + 1} is due in`,
+      to: dueEnd(next, start),
+      note: ahead
+        ? `You're ahead of schedule 🎉 ${approved} of 4 weeks approved. Week ${next + 1} is due ${fmtDate(dueEnd(next, start))}, 11:59 pm.`
+        : `${own ? 'Your pace' : 'Cohort pace'}: Week ${next + 1} by ${fmtDate(dueEnd(next, start))}, 11:59 pm. You have ${approved} of 4 weeks approved.`,
+    };
+  }
   else main = { title: 'Final deadline in', to: final, note: 'Grace week: submit any remaining weeks before the final deadline.' };
 
   return (
