@@ -8,6 +8,8 @@ import { NEXT_PRICE } from '@/lib/next-project';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+export const revalidate = 0;
 export const maxDuration = 60;
 
 const INACTIVE_DAYS = 3;
@@ -89,7 +91,7 @@ export async function GET(request: NextRequest) {
     const project = getProject(s.profile.project_id)!;
     const title = project.milestones[c].title;
     if (c < week) {
-      todo.push({ ...base, week: c, kind: `behind${sfx}`, subject: `Altrion: Week ${c + 1} is overdue, let’s catch up`, title: `Catch up on Week ${c + 1}`, lines: [`Week ${c + 1}, <b>${esc(title)}</b>, was due on ${fmtDate(dueDate(c, start))}. You can still finish it: the cohort is self-paced, the deadlines just keep you moving.`, 'Start with Step 1 on your Project page, and ask the tutor “Make me a plan for this week” if you’re short on time.'], nudge: `Week ${c + 1} was due ${fmtDate(dueDate(c, start))}. Catch up with a small task today.` });
+      todo.push({ ...base, week: c, kind: `behind${sfx}`, subject: `Altrion: Week ${c + 1} is overdue, let’s catch up`, title: `Catch up on Week ${c + 1}`, lines: [`Week ${c + 1}, <b>${esc(title)}</b>, was due on ${fmtDate(dueDate(c, start))}. Weeks not submitted by their deadline are locked. If you need more time, email altrionhq@gmail.com to request an extension.`, 'Start with Step 1 on your Project page, and ask the tutor “Make me a plan for this week” if you’re short on time.'], nudge: `Week ${c + 1} was due ${fmtDate(dueDate(c, start))}. Catch up with a small task today.` });
     } else if (c === week) {
       const d = daysUntilDue(week, Date.now(), start);
       if (d === 2 || d === 0) {
