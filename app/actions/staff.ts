@@ -212,3 +212,16 @@ export async function toggleFeedbackHidden(form: FormData) {
   revalidatePath('/feedback');
   revalidatePath('/reviews');
 }
+
+/** Admin grants a student extra days to submit weeks whose deadline has passed. */
+export async function allowLate(form: FormData) {
+  await requireStaff(['admin']);
+  const email = String(form.get('email') || '').trim().toLowerCase();
+  const days = Math.min(Math.max(Number(form.get('days')) || 0, 1), 30);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect('/admin?error=invalid');
+  const until = new Date(Date.now() + days * 86400000).toISOString();
+  const admin = createSupabaseAdmin();
+  const { data } = await admin.from('profiles').update({ late_until: until }).eq('email', email).select('id');
+  revalidatePath('/admin');
+  redirect(data && data.length ? `/admin?late=1` : '/admin?error=nostudent');
+}

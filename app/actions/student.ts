@@ -6,7 +6,7 @@ import { cleanCertName, issueCertificate } from '@/lib/certificates';
 import { checkGitHubLink, wrongLinkReason } from '@/lib/github';
 import { notifySubmission } from '@/lib/mail';
 import { canSwitchProject, loadProgress } from '@/lib/progress';
-import { finalDeadline, fmtDate, startFor, submissionsClosed } from '@/lib/schedule';
+import { cohortStart, dueEnd, finalDeadline, fmtDate, startFor, submissionsClosed } from '@/lib/schedule';
 import { firstName, getProfile } from '@/lib/session';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 import { MOST_USEFUL } from '@/content/feedback-options';
@@ -58,6 +58,15 @@ export async function submitMilestone(_prev: SubmitState, form: FormData): Promi
 
   const progress = await loadProgress(profile.id, project.id);
   if (index !== progress.current || index > 3) return { error: 'You can only submit the milestone you are working on.' };
+  // Late rule: once a week's deadline has passed, that week (and everything after it) is locked
+  // unless the student already submitted it on time or the admin granted an extension.
+  const due = dueEnd(index, own ?? cohortStart());
+  const extendedUntil = (profile as { late_until?: string | null }).late_until;
+  const extended = Boolean(extendedUntil && new Date(extendedUntil).getTime() > Date.now());
+  const triedOnTime = progress.rows.some((r) => r.milestone_index === index);
+  if (Date.now() > due.getTime() && !triedOnTime && !extended) {
+    return { error: `The Week ${index + 1} deadline (${fmtDate(due)}, 11:59 pm) has passed, so this week is locked. To request an extension, email altrionhq@gmail.com with your name and a short reason.` };
+  }
   if (progress.states[index] === 'submitted') return { error: 'This milestone is already waiting for review. You will get an email when your mentor reviews it.' };
   let parsed: URL;
   try {

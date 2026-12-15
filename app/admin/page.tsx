@@ -1,4 +1,4 @@
-import { bulkAllowlist, removeAllowlist, resetProject, saveAllowlist } from '@/app/actions/staff';
+import { allowLate, bulkAllowlist, removeAllowlist, resetProject, saveAllowlist } from '@/app/actions/staff';
 import Shell from '@/components/Shell';
 import { getProject, TRACKS, type TrackId } from '@/content/projects';
 import { requireProfile, type Profile } from '@/lib/session';
@@ -10,12 +10,14 @@ type Entry = { email: string; full_name: string | null; role: string; track: str
 
 const MESSAGES: Record<string, { cls: string; text: string }> = {
   saved: { cls: 'ok', text: 'Saved. They can now sign in with that email.' },
+  late: { cls: 'ok', text: 'Extension granted. That student can now submit their late weeks until the date you set.' },
+  nostudent: { cls: 'bad', text: 'No student has signed in with that email yet.' },
   invalid: { cls: 'bad', text: 'Check the email address and role.' },
   track: { cls: 'bad', text: 'Students need a track.' },
   file: { cls: 'bad', text: 'That file is too large. Upload a CSV under 2 MB.' },
 };
 
-export default async function AdminPage({ searchParams }: { searchParams: { saved?: string; error?: string; bulk?: string; skipped?: string; q?: string; who?: string } }) {
+export default async function AdminPage({ searchParams }: { searchParams: { saved?: string; late?: string; error?: string; bulk?: string; skipped?: string; q?: string; who?: string } }) {
   const me = await requireProfile(['admin']);
   const admin = createSupabaseAdmin();
   const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -44,7 +46,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
         cls: Number(searchParams.skipped) > 0 ? 'info' : 'ok',
         text: `Approved ${Number(searchParams.bulk) || 0} students.${Number(searchParams.skipped) > 0 ? ` Skipped ${searchParams.skipped} rows with no email or track: add those one by one above.` : ''}`,
       }
-    : searchParams.saved ? MESSAGES.saved : searchParams.error ? MESSAGES[searchParams.error] : null;
+    : searchParams.saved ? MESSAGES.saved : searchParams.late ? MESSAGES.late : searchParams.error ? MESSAGES[searchParams.error] : null;
 
   return (
     <Shell profile={me} active="/admin">
@@ -63,6 +65,22 @@ export default async function AdminPage({ searchParams }: { searchParams: { save
             <b>{nextPending} next-project payment{nextPending === 1 ? '' : 's'} waiting.</b> Check the UTR and unlock →
           </a>
         )}
+        <section className="card">
+          <h2 style={{ fontSize: 20, marginBottom: 6 }}>Allow a late submission</h2>
+          <p className="muted small" style={{ marginBottom: 14 }}>Once a week's deadline passes, that week is locked for students who hadn't submitted it. Grant an extension only to students who ask you.</p>
+          <form action={allowLate} className="inline-form">
+            <label className="field" style={{ flex: '2 1 260px' }} htmlFor="l-email">
+              Student's sign-in email
+              <input className="input" id="l-email" name="email" type="email" required placeholder="student@gmail.com" />
+            </label>
+            <label className="field" style={{ flex: '1 1 120px' }} htmlFor="l-days">
+              Extra days
+              <input className="input" id="l-days" name="days" type="number" min={1} max={30} defaultValue={3} required />
+            </label>
+            <button className="btn btn-primary" type="submit">Allow</button>
+          </form>
+        </section>
+
         <section className="card">
           <h2 style={{ fontSize: 20, marginBottom: 6 }}>Approve someone</h2>
           <p className="muted small" style={{ marginBottom: 14 }}>Only emails on this list can sign in. Saving an existing email updates their role and track.</p>

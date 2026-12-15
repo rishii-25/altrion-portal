@@ -155,6 +155,7 @@ export async function GET(request: NextRequest) {
       lines: [
         `It’s been ${days} days since you last opened the portal. You’re on Week ${s.current + 1}: <b>${esc(title)}</b>${fixing ? ', with feedback waiting for you to fix' : ''}.`,
         IDLE_TIPS[(new Date().getUTCDate() + n) % IDLE_TIPS.length],
+        `<b>Week ${s.current + 1} is due ${fmtDate(dueDate(s.current, startFor(s.profile)))}, 11:59 pm.</b> Weeks not submitted by their deadline are locked, and you won’t be able to move on to the next week. Extensions are given only on request: email altrionhq@gmail.com before the deadline if you need more time.`,
       ],
     });
     idleMailed++;
@@ -170,7 +171,7 @@ export async function GET(request: NextRequest) {
     if (!s.projectTitle || s.approved < 4 || paying.has(s.profile.id)) continue;
     const last = rows.find((r) => r.user_id === s.profile.id && r.project_id === s.profile.project_id && r.milestone_index === 3);
     const doneAt = last?.reviewed_at ? new Date(last.reviewed_at).getTime() : 0;
-    if (!doneAt || Date.now() - doneAt < 20 * 3600000) continue; // give them a day to enjoy the certificate first
+    if (!doneAt) continue; // give them a day to enjoy the certificate first
     const deadline = finalDeadline(startFor(s.profile));
     if (Date.now() > deadline.getTime()) continue;
     const { error } = await admin.from('reminders').insert({ user_id: s.profile.id, week: 3, kind: `next-offer:${s.profile.project_id}` });
