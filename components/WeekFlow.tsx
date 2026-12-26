@@ -4,16 +4,7 @@ import { learningFor } from '@/content/learning';
 import { hardwareFor } from '@/content/hardware';
 import { workspaceFor, youtubeFor } from '@/content/workspaces';
 import type { Milestone, TrackId } from '@/content/projects';
-
-/** A concrete, copyable example of what to put in the week's folder, per track. Shown so students
- * stop guessing at "upload your code" and see exact file names instead. */
-const EXAMPLE_FILES: Record<TrackId, string[]> = {
-  ml: ['notebook.ipynb (or .py)', 'a saved plot/output screenshot', 'README.md'],
-  vlsi: ['design.v or design.sv (or design.vhd for VHDL)', 'tb_design.v / testbench file', 'waveform.png or sim_log.txt', 'README.md'],
-  robotics: ['controller code (.py / .ino)', 'a photo or short video link of it running', 'README.md'],
-  embedded: ['sketch.ino (or main.c)', 'diagram.json (Wokwi) or a wiring photo', 'README.md'],
-  ev: ['model.py (or .m/.slx)', 'a result plot (PNG)', 'README.md'],
-};
+import { submitExample } from '@/content/submit-examples';
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
@@ -157,7 +148,7 @@ export default function WeekFlow({
 export function SubmitHelp({ week, projectId, track }: { week: number; projectId?: string; track?: TrackId }) {
   const gds = projectId === 'vlsi-rtl-to-gds';
   const sim = projectId === 'vlsi-apb-verification';
-  const example = track && !gds ? EXAMPLE_FILES[track] : null;
+  const example = submitExample(projectId, track, week);
   return (
     <div className="wstep submit-help" id={`submit-week-${week + 1}`}>
       <div className="wstep-h">
@@ -187,9 +178,13 @@ export function SubmitHelp({ week, projectId, track }: { week: number; projectId
         </ol>
         {example && (
           <div className="submit-example">
-            <p className="small muted" style={{ margin: '0 0 6px' }}>What exactly goes in <code>week{week + 1}</code>, for example:</p>
-            <pre className="submit-tree">{`week${week + 1}/\n${example.map((f, i) => `${i === example.length - 1 ? '└──' : '├──'} ${f}`).join('\n')}`}</pre>
-            {track === 'vlsi' && (
+            <p className="small muted" style={{ margin: '0 0 6px' }}>
+              {gds ? 'What this week needs in your repo, for example:' : <>What exactly goes in <code>week{week + 1}</code>, for example:</>}
+            </p>
+            <pre className="submit-tree">{gds
+              ? example.map((f, i) => `${i === example.length - 1 ? '└──' : '├──'} ${f}`).join('\n')
+              : `week${week + 1}/\n${example.map((f, i) => `${i === example.length - 1 ? '└──' : '├──'} ${f}`).join('\n')}`}</pre>
+            {track === 'vlsi' && !gds && (
               <p className="small muted">Using Vivado instead? Also include your <code>.xdc</code> constraints file, and the Timing/Utilization reports as <code>.rpt</code> if you synthesised. Skip the <code>.xpr</code> file and the <code>.runs</code>/<code>.sim</code> folders — they're auto-generated and not needed.</p>
             )}
           </div>
