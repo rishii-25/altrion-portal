@@ -8,9 +8,9 @@ export type Snapshot =
   | { ok: true; repo: string; ref: string; scope: string; files: RepoFile[]; otherFiles: string[]; totalFiles: number; checks: Check[] }
   | { ok: false; reason: 'bad_link' | 'not_found' | 'empty' | 'error'; message: string };
 
-const TEXT_EXT = /\.(v|sv|vh|svh|py|ipynb|ino|c|h|cpp|hpp|cc|md|txt|json|ya?ml|xml|launch|urdf|xacro|sdf|world|asc|cir|sp|net|m|js|ts|tsx|html|css|sh|cfg|ini|toml|cmake|mk|ld|s|asm|hex|csv|dbc|log|rpt)$/i;
-const SKIP_DIR = /(^|\/)(node_modules|\.git|__pycache__|\.ipynb_checkpoints|venv|\.venv|build|install|log|dist|\.pio)\//i;
-const PRIORITY = [/readme/i, /\.(v|sv|py|ipynb|ino|c|cpp|h|asm|asc|launch|urdf)$/i, /\.(md|txt|log|rpt|ya?ml|json|xml|cir|sp|m)$/i];
+const TEXT_EXT = /\.(v|sv|vh|svh|vhd|vhdl|xdc|tcl|sdc|py|ipynb|ino|c|h|cpp|hpp|cc|md|txt|json|ya?ml|xml|launch|urdf|xacro|sdf|world|asc|cir|sp|net|m|js|ts|tsx|html|css|sh|cfg|ini|toml|cmake|mk|ld|s|asm|hex|coe|mem|csv|dbc|log|rpt)$/i;
+const SKIP_DIR = /(^|\/)(node_modules|\.git|__pycache__|\.ipynb_checkpoints|venv|\.venv|build|install|log|dist|\.pio|\.runs|\.sim|\.cache|\.hw|\.ip_user_files|project_\d+\.gen|project_\d+\.srcs\/sources_1\/ip)\//i;
+const PRIORITY = [/readme/i, /\.(v|sv|vhd|vhdl|py|ipynb|ino|c|cpp|h|asm|asc|launch|urdf)$/i, /\.(xdc|sdc|tcl|md|txt|log|rpt|ya?ml|json|xml|cir|sp|m)$/i];
 const MAX_FILES = 25;
 const PER_FILE = 9000;
 const TOTAL = 80000;
